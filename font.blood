@@ -1,0 +1,201 @@
+namespace drawcula
+
+@derive(Copy, Eq)
+pub enum Face {
+    Mono
+    Sans
+    Display
+}
+
+pub struct Atlas {
+    pub pixels: Vec<u8>
+}
+
+pub struct Fonts {
+    pub mono: Atlas
+    pub sans: Atlas
+    pub display: Atlas
+}
+
+pub fn load_fonts() -> Fonts {
+    Fonts {
+        mono: Atlas { pixels: decode_hex(drawcula.font.mono.PIXELS_HEX) }
+        sans: Atlas { pixels: decode_hex(drawcula.font.sans.PIXELS_HEX) }
+        display: Atlas { pixels: decode_hex(drawcula.font.display.PIXELS_HEX) }
+    }
+}
+
+priv fn decode_hex(hex: str) -> Vec<u8> {
+    let n: u64 = hex.len() / 2
+    let out: Vec<u8> = Vec.with_capacity(n)
+    let i: u64 = 0
+    while i < n {
+        let hi: u8 = nibble(hex.byte(i * 2))
+        let lo: u8 = nibble(hex.byte(i * 2 + 1))
+        out.push(hi * 16 + lo)
+        i += 1
+    }
+    out
+}
+
+priv fn nibble(c: u8) -> u8 {
+    if c >= '0' && c <= '9' { c - '0' }
+    else if c >= 'a' && c <= 'f' { c - 'a' + 10 }
+    else if c >= 'A' && c <= 'F' { c - 'A' + 10 }
+    else { 0 }
+}
+
+priv fn face_size(face: Face) -> f32 {
+    match face {
+        .Mono => drawcula.font.mono.SIZE
+        .Sans => drawcula.font.sans.SIZE
+        .Display => drawcula.font.display.SIZE
+    }
+}
+
+priv fn face_ascent(face: Face) -> f32 {
+    match face {
+        .Mono => drawcula.font.mono.ASCENT
+        .Sans => drawcula.font.sans.ASCENT
+        .Display => drawcula.font.display.ASCENT
+    }
+}
+
+priv fn atlas_w(face: Face) -> u32 {
+    match face {
+        .Mono => drawcula.font.mono.ATLAS_W
+        .Sans => drawcula.font.sans.ATLAS_W
+        .Display => drawcula.font.display.ATLAS_W
+    }
+}
+
+priv fn atlas_pixels(fonts: Fonts, face: Face) -> Vec<u8> {
+    match face {
+        .Mono => fonts.mono.pixels.clone()
+        .Sans => fonts.sans.pixels.clone()
+        .Display => fonts.display.pixels.clone()
+    }
+}
+
+priv fn metric(face: Face, glyph: u64, slot: u64) -> i32 {
+    let i: u64 = glyph * 7 + slot
+    match face {
+        .Mono => drawcula.font.mono.METRICS[i]
+        .Sans => drawcula.font.sans.METRICS[i]
+        .Display => drawcula.font.display.METRICS[i]
+    }
+}
+
+priv fn glyph_index(ch: u8) -> Option<u64> {
+    if ch < 32 || ch > 126 { .None } else { .Some((ch - 32).to_u64()) }
+}
+
+pub fn text_width(face: Face, text: str, size: f32) -> f32 {
+    let scale: f32 = size / face_size(face)
+    let w: f32 = 0.0
+    for i in 0..text.len() {
+        let ch: u8 = text.byte(i)
+        if ch == '\n' { continue }
+        if glyph_index(ch) is .Some(g) {
+            w += metric(face, g, 6).to_f32() / 1000.0 * scale
+        } else {
+            w += size * 0.5
+        }
+    }
+    w
+}
+
+pub fn line_height(face: Face, size: f32) -> f32 {
+    let scale: f32 = size / face_size(face)
+    (face_ascent(face) + 6.0) * scale
+}
+
+/// Draw `text` with the baseline at `y`. Returns the advance width.
+pub fn draw_text(fonts: Fonts, mut px: [u8], face: Face, text: str, x: f32, y: f32, size: f32, c: Color) -> f32 {
+    let scale: f32 = size / face_size(face)
+    let pixels: Vec<u8> = atlas_pixels(fonts, face)
+    let aw: u32 = atlas_w(face)
+    let pen: f32 = x
+    for i in 0..text.len() {
+        let ch: u8 = text.byte(i)
+        if ch == '\n' { continue }
+        if glyph_index(ch) is .Some(g) {
+            let gx: i32 = metric(face, g, 0)
+            let gy: i32 = metric(face, g, 1)
+            let gw: i32 = metric(face, g, 2)
+            let gh: i32 = metric(face, g, 3)
+            let bx: i32 = metric(face, g, 4)
+            let by: i32 = metric(face, g, 5)
+            let adv: f32 = metric(face, g, 6).to_f32() / 1000.0 * scale
+            if ch != ' ' {
+                blit_glyph(mut px, pixels, aw, gx, gy, gw, gh, pen + bx.to_f32() * scale, y + by.to_f32() * scale, scale, c)
+            }
+            pen += adv
+        } else {
+            pen += size * 0.5
+        }
+    }
+    pen - x
+}
+
+pub fn draw_text_center(fonts: Fonts, mut px: [u8], face: Face, text: str, cx: f32, y: f32, size: f32, c: Color) {
+    let w: f32 = text_width(face, text, size)
+    let _ = draw_text(fonts, mut px, face, text, cx - w * 0.5, y, size, c)
+}
+
+priv fn blit_glyph(
+    mut px: [u8],
+    atlas: Vec<u8>,
+    atlas_w: u32,
+    gx: i32,
+    gy: i32,
+    gw: i32,
+    gh: i32,
+    dx: f32,
+    dy: f32,
+    scale: f32,
+    c: Color,
+) {
+    if scale <= 0.01 || gw <= 0 || gh <= 0 { return }
+    let dw: f32 = gw.to_f32() * scale
+    let dh: f32 = gh.to_f32() * scale
+    let x0: i32 = std.f32.floor(dx).to_i32()
+    let y0: i32 = std.f32.floor(dy).to_i32()
+    let x1: i32 = std.f32.ceil(dx + dw).to_i32()
+    let y1: i32 = std.f32.ceil(dy + dh).to_i32()
+    let py: i32 = y0
+    while py < y1 {
+        let px_i: i32 = x0
+        while px_i < x1 {
+            let u: f32 = (px_i.to_f32() + 0.5 - dx) / scale
+            let v: f32 = (py.to_f32() + 0.5 - dy) / scale
+            let cover: f32 = sample_atlas(atlas, atlas_w, gx, gy, gw, gh, u, v)
+            if cover > 0.01 { blend(mut px, px_i, py, c, cover) }
+            px_i += 1
+        }
+        py += 1
+    }
+}
+
+priv fn sample_atlas(atlas: Vec<u8>, atlas_w: u32, gx: i32, gy: i32, gw: i32, gh: i32, u: f32, v: f32) -> f32 {
+    if u < -0.5 || v < -0.5 || u > gw.to_f32() + 0.5 || v > gh.to_f32() + 0.5 { return 0.0 }
+    let x: f32 = gx.to_f32() + u
+    let y: f32 = gy.to_f32() + v
+    let x0: i32 = std.f32.floor(x).to_i32()
+    let y0: i32 = std.f32.floor(y).to_i32()
+    let fx: f32 = x - x0.to_f32()
+    let fy: f32 = y - y0.to_f32()
+    let c00: f32 = atlas_at(atlas, atlas_w, x0, y0)
+    let c10: f32 = atlas_at(atlas, atlas_w, x0 + 1, y0)
+    let c01: f32 = atlas_at(atlas, atlas_w, x0, y0 + 1)
+    let c11: f32 = atlas_at(atlas, atlas_w, x0 + 1, y0 + 1)
+    let a: f32 = c00 + (c10 - c00) * fx
+    let b: f32 = c01 + (c11 - c01) * fx
+    (a + (b - a) * fy) / 255.0
+}
+
+priv fn atlas_at(atlas: Vec<u8>, atlas_w: u32, x: i32, y: i32) -> f32 {
+    if x < 0 || y < 0 { return 0.0 }
+    let i: u64 = y.to_u64() * atlas_w.to_u64() + x.to_u64()
+    if i >= atlas.len() { 0.0 } else { atlas[i].to_f32() }
+}

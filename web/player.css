@@ -1,0 +1,135 @@
+:root {
+  color-scheme: dark;
+  --bg: #0c060a;
+  --panel: #1a0c12;
+  --line: #4a2432;
+  --cream: #f4e8e2;
+  --muted: #a8848e;
+  --blood: #c41e3a;
+  --fang: #ffd6aa;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background:
+    radial-gradient(900px 420px at 80% -10%, rgba(196, 30, 58, 0.22), transparent 60%),
+    radial-gradient(700px 380px at 0% 100%, rgba(196, 30, 58, 0.12), transparent 55%),
+    var(--bg);
+  color: var(--cream);
+  font-family: "Inter", "Segoe UI", sans-serif;
+}
+
+.shell {
+  width: min(1120px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 28px 0 40px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  align-items: end;
+  margin-bottom: 18px;
+}
+
+.brand {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.mark {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--blood);
+  box-shadow: 0 0 0 6px rgba(196, 30, 58, 0.16);
+}
+
+h1 {
+  margin: 0;
+  font-size: 28px;
+  letter-spacing: -0.03em;
+}
+
+.brand p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+nav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+nav button, .transport button {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--cream);
+  border-radius: 999px;
+  padding: 8px 14px;
+  font: inherit;
+  cursor: pointer;
+}
+
+nav button[aria-pressed="true"], .transport button:hover, nav button:hover {
+  border-color: var(--blood);
+}
+
+.stage {
+  background: #080406;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #0c060a;
+}
+
+.transport {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  gap: 12px;
+  align-items: center;
+  margin-top: 16px;
+}
+
+#scrub {
+  width: 100%;
+  accent-color: var(--blood);
+}
+
+#clock {
+  color: var(--fang);
+  font-variant-numeric: tabular-nums;
+  min-width: 7.5em;
+}
+
+#export {
+  background: var(--blood);
+  border-color: var(--blood);
+}
+
+#status {
+  min-height: 1.4em;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+@media (max-width: 720px) {
+  header { flex-direction: column; align-items: start; }
+  .transport { grid-template-columns: auto 1fr; }
+  #clock, #export { grid-column: span 1; }
+}

@@ -1,0 +1,6 @@
+Drawcula embeds rasterized glyphs from these fonts:
+
+- JetBrains Mono, SIL Open Font License 1.1
+- Inter, SIL Open Font License 1.1
+
+The font files themselves are not redistributed. The baked atlases in fonts/ are derived from them.

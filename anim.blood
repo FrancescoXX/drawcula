@@ -1,0 +1,63 @@
+namespace drawcula
+
+/// One keyframe on a scalar track. `ease` shapes the segment that ends at this key.
+@derive(Copy)
+pub struct Key {
+    pub t: f32
+    pub v: f32
+    pub ease: motion.Ease
+}
+
+pub fn key(t: f32, v: f32) -> Key {
+    Key { t, v, ease: .CubicInOut }
+}
+
+pub fn key_ease(t: f32, v: f32, ease: motion.Ease) -> Key {
+    Key { t, v, ease }
+}
+
+/// Sample a keyframe track at time `t`. Holds the first and last values outside the range.
+pub fn track(keys: [Key], t: f32) -> f32 {
+    if keys.len() == 0 { return 0.0 }
+    if t <= keys[0].t { return keys[0].v }
+    let last: u64 = keys.len() - 1
+    if t >= keys[last].t { return keys[last].v }
+    for i in 1..keys.len() {
+        let a: Key = keys[i - 1]
+        let b: Key = keys[i]
+        if t <= b.t {
+            let span: f32 = b.t - a.t
+            let u: f32 = if span <= 0.0 { 1.0 } else { (t - a.t) / span }
+            let e: f32 = motion.ease_at(b.ease, u)
+            return a.v + (b.v - a.v) * e
+        }
+    }
+    keys[last].v
+}
+
+/// 0 before `start`, 1 after `start + dur`, eased in between.
+pub fn span(t: f32, start: f32, dur: f32, ease: motion.Ease) -> f32 {
+    if dur <= 0.0 {
+        return if t >= start { 1.0 } else { 0.0 }
+    }
+    motion.ease_at(ease, (t - start) / dur)
+}
+
+pub fn fade_in(t: f32, start: f32, dur: f32) -> f32 {
+    span(t, start, dur, .CubicOut)
+}
+
+pub fn fade_out(t: f32, start: f32, dur: f32) -> f32 {
+    1.0 - span(t, start, dur, .CubicIn)
+}
+
+/// Fade in, hold, then fade out. `hold` is the fully visible duration.
+pub fn pulse(t: f32, start: f32, fade: f32, hold: f32) -> f32 {
+    let a: f32 = fade_in(t, start, fade)
+    let b: f32 = fade_out(t, start + fade + hold, fade)
+    if a < b { a } else { b }
+}
+
+pub fn lerp(a: f32, b: f32, t: f32) -> f32 {
+    a + (b - a) * t
+}

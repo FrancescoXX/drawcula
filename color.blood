@@ -1,0 +1,51 @@
+namespace drawcula
+
+/// Straight RGBA color. Channels are 0-255; opacity is applied at draw time.
+@derive(Copy, Eq)
+pub struct Color {
+    pub r: u8
+    pub g: u8
+    pub b: u8
+    pub a: u8
+}
+
+pub fn rgb(r: u8, g: u8, b: u8) -> Color {
+    Color { r, g, b, a: 255 }
+}
+
+pub fn rgba(r: u8, g: u8, b: u8, a: u8) -> Color {
+    Color { r, g, b, a }
+}
+
+pub fn with_alpha(c: Color, opacity: f32) -> Color {
+    let o: f32 = std.f32.clamp(opacity, 0.0, 1.0)
+    let a: u8 = (c.a.to_f32() * o).to_u8()
+    Color { r: c.r, g: c.g, b: c.b, a }
+}
+
+pub fn mix(a: Color, b: Color, t: f32) -> Color {
+    let u: f32 = std.f32.clamp(t, 0.0, 1.0)
+    Color {
+        r: lerp_u8(a.r, b.r, u)
+        g: lerp_u8(a.g, b.g, u)
+        b: lerp_u8(a.b, b.b, u)
+        a: lerp_u8(a.a, b.a, u)
+    }
+}
+
+priv fn lerp_u8(a: u8, b: u8, t: f32) -> u8 {
+    (a.to_f32() + (b.to_f32() - a.to_f32()) * t).to_u8()
+}
+
+pub const NIGHT: Color = Color { r: 12, g: 6, b: 10, a: 255 }
+pub const INK: Color = Color { r: 22, g: 10, b: 16, a: 255 }
+pub const PANEL: Color = Color { r: 28, g: 14, b: 22, a: 255 }
+pub const CREAM: Color = Color { r: 244, g: 232, b: 226, a: 255 }
+pub const MUTED: Color = Color { r: 168, g: 132, b: 142, a: 255 }
+pub const BLOOD: Color = Color { r: 196, g: 30, b: 58, a: 255 }
+pub const BLOOD_HOT: Color = Color { r: 232, g: 64, b: 88, a: 255 }
+pub const FANG: Color = Color { r: 255, g: 214, b: 170, a: 255 }
+pub const MINT: Color = Color { r: 126, g: 214, b: 196, a: 255 }
+pub const LILAC: Color = Color { r: 196, g: 168, b: 255, a: 255 }
+pub const AMBER: Color = Color { r: 240, g: 176, b: 96, a: 255 }
+pub const LINE: Color = Color { r: 72, g: 36, b: 48, a: 255 }
