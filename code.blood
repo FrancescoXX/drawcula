@@ -10,10 +10,12 @@ pub struct CodeStyle {
     pub font_size: f32
     /// 0 traffic lights, 1 plain title, 2 no title bar.
     pub chrome: u32
+    /// Corner radius of the code card, in pixels.
+    pub radius: f32
 }
 
 pub fn code_style(x: f32, y: f32, w: f32, h: f32) -> CodeStyle {
-    CodeStyle { x, y, w, h, opacity: 1.0, font_size: 22.0, chrome: 0 }
+    CodeStyle { x, y, w, h, opacity: 1.0, font_size: 22.0, chrome: 0, radius: 18.0 }
 }
 
 pub fn tone_color(tone: syntax.Tone) -> Color {
@@ -41,10 +43,11 @@ pub fn tone_color(tone: syntax.Tone) -> Color {
 priv fn paint_chrome(mut px: [u8], fonts: Fonts, style: CodeStyle, title: str, theme: u32) {
     let o: f32 = style.opacity
     if o <= 0.01 { return }
-    let shadow: f32 = if theme_clamp(theme) == 2 { 0.12 } else { 0.35 }
-    fill_round_rect(mut px, style.x + 6.0, style.y + 10.0, style.w, style.h, 18.0, with_alpha(Color { r: 0, g: 0, b: 0, a: 255 }, shadow * o))
-    fill_round_rect(mut px, style.x, style.y, style.w, style.h, 18.0, with_alpha(theme_panel(theme), o))
-    stroke_round_rect(mut px, style.x, style.y, style.w, style.h, 18.0, 1.6, with_alpha(theme_line(theme), o))
+    let radius: f32 = if style.radius < 0.0 { 0.0 } else { style.radius }
+    let shadow: f32 = if theme_is_light(theme) { 0.12 } else { 0.35 }
+    fill_round_rect(mut px, style.x + 6.0, style.y + 10.0, style.w, style.h, radius, with_alpha(Color { r: 0, g: 0, b: 0, a: 255 }, shadow * o))
+    fill_round_rect(mut px, style.x, style.y, style.w, style.h, radius, with_alpha(theme_panel(theme), o))
+    stroke_round_rect(mut px, style.x, style.y, style.w, style.h, radius, 1.6, with_alpha(theme_line(theme), o))
     if style.chrome == 2 { return }
     fill_rect(mut px, style.x + 1.0, style.y + 46.0, style.w - 2.0, 1.0, with_alpha(theme_line(theme), o))
     let title_x: f32 = if style.chrome == 1 { style.x + 22.0 } else { style.x + 96.0 }
@@ -147,11 +150,7 @@ pub fn draw_code_fx_nums(
             let num: str = line_label(li + 1)
             let _ = draw_text(fonts, mut px, .Mono, num, style.x + 18.0, y, style.font_size * 0.82, with_alpha(theme_muted(theme), style.opacity * 0.8))
         }
-        if is_go(lang) {
-            go_block = lex_go_line(line, go_block, mut spans)
-        } else {
-            syntax.lex_line(mut lexer, line, mut spans)
-        }
+        go_block = lex_draw_line(lang, line, mut lexer, go_block, mut spans)
         let col_x: f32 = left
         for si in 0..spans.len() {
             let sp: syntax.Span = spans[si]
@@ -391,12 +390,8 @@ priv fn draw_line_at(
         let _ = draw_text(fonts, mut px, .Mono, num, x - 46.0, y, size * 0.82, with_alpha(theme_muted(theme), opacity * 0.8))
     }
     let spans: Vec<syntax.Span> = []
-    if is_go(lang) {
-        let _ = lex_go_line(line, false, mut spans)
-    } else {
-        let lexer: syntax.Lexer = syntax.start(lang)
-        syntax.lex_line(mut lexer, line, mut spans)
-    }
+    let lexer: syntax.Lexer = syntax.start(lang)
+    let _ = lex_draw_line(lang, line, mut lexer, false, mut spans)
     let col_x: f32 = x
     for si in 0..spans.len() {
         let sp: syntax.Span = spans[si]
@@ -440,11 +435,7 @@ pub fn draw_code_spotlight(
         }
         let num: str = line_label(li + 1)
         let _ = draw_text(fonts, mut px, .Mono, num, style.x + 18.0, y, style.font_size * 0.82, with_alpha(MUTED, line_o * 0.8))
-        if is_go(lang) {
-            go_block = lex_go_line(line, go_block, mut spans)
-        } else {
-            syntax.lex_line(mut lexer, line, mut spans)
-        }
+        go_block = lex_draw_line(lang, line, mut lexer, go_block, mut spans)
         let col_x: f32 = left
         for si in 0..spans.len() {
             let sp: syntax.Span = spans[si]
@@ -571,6 +562,13 @@ priv fn paint_token_glow(fonts: Fonts, mut px: [u8], text: str, x: f32, y: f32, 
     let _ = draw_text(fonts, mut px, .Mono, text, x, y + 1.2, size, halo)
 }
 
+priv fn lex_draw_line(lang: str, line: str, mut lexer: syntax.Lexer, block: bool, mut spans: Vec<syntax.Span>) -> bool {
+    if is_go(lang) { return lex_go_line(line, block, mut spans) }
+    if is_extra(lang) { return lex_extra_line(lang, line, block, mut spans) }
+    syntax.lex_line(mut lexer, line, mut spans)
+    false
+}
+
 priv fn collect_tokens(lang: str, source: str, style: CodeStyle) -> Vec<Token> {
     let lines: Vec<str> = source.lines()
     let lexer: syntax.Lexer = syntax.start(lang)
@@ -582,11 +580,7 @@ priv fn collect_tokens(lang: str, source: str, style: CodeStyle) -> Vec<Token> {
     let top: f32 = style.y + 78.0
     for li in 0..lines.len() {
         let line: str = lines[li].clone()
-        if is_go(lang) {
-            go_block = lex_go_line(line, go_block, mut spans)
-        } else {
-            syntax.lex_line(mut lexer, line, mut spans)
-        }
+        go_block = lex_draw_line(lang, line, mut lexer, go_block, mut spans)
         let y: f32 = top + li.to_f32() * line_h
         for si in 0..spans.len() {
             let sp: syntax.Span = spans[si]

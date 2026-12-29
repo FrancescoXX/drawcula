@@ -42,16 +42,18 @@ Studio keeps the Blood renderer and sends your snippets to it as runtime text.
 
 - Steps: paste code, drop a source file, pick a language, set the filename on the card, then add, remove, or reorder steps
 - Language is guessed from the filename or the snippet, and you can override it
-- Languages: Blood, Rust, JavaScript, TypeScript, Python, and Go
+- Languages: Blood, Rust, JavaScript, TypeScript, Python, Go, C, C++, Java, Kotlin, Swift, Zig, C#, PHP, Ruby, SQL, Bash, HTML, CSS, JSON, YAML, TOML, Markdown, and Dockerfile
 - Diff mode paints a step as a diff, with a +/- gutter and red or green line tint. Turn it on for a step, or paste a git diff and Studio builds the before and after steps
 - Callouts: click a line number, type a short note, and that line stays lit while the rest of the card dims
 - Optional caption above the code card, for a tutorial or a Short
 - Line numbers, font size, and a copy share link button
-- Themes: Vampire, Crypt, and Parchment
+- Themes: Vampire, Nosferatu, Midnight, Crypt, Candlelight, Parchment, Monokai, GitHub dark, and GitHub light, with live thumbnails
+- Backgrounds: blood gradient, solid, or transparent for PNG snapshots
+- Window chrome: macOS dots, minimal, or none, plus padding and corner radius
 - Duration per step, and whether the first snippet types in or appears at once
 - 16:9, or 9:16 for Shorts
 - Optional glow, blood-drip transitions, and embers
-- Presets: Rust to Blood, before/after refactor, Fixing a bug in Rust, bug fix, and Hello World in 5 languages
+- Presets: Rust to Blood, before/after refactor, Fixing a bug in Rust, bug fix, Hello World in 10 languages, and Hello World in 5 languages
 - The setup is saved in the address bar and in local storage, so a link can reopen it
 - Export: MP4 (H.264) for X, YouTube, and LinkedIn, WebM as a fallback, and a GIF for READMEs
 - One-click social presets: X / LinkedIn 16:9, Shorts / Reels / TikTok 9:16, and Square 1:1, all 1080p MP4
@@ -99,6 +101,16 @@ pub fn paint_hello(engine: Engine, mut px: [u8], t: f32) {
 
 If you only want a video of code, stay in Studio and skip this section.
 
+## What v0.5 does
+
+- Code themes with live thumbnails, including Vampire, Nosferatu, Midnight, Candlelight, Monokai, and GitHub dark and light
+- Background presets, window chrome, padding, and corner radius
+- Highlighter and language detection for C, C++, Java, Kotlin, Swift, Zig, C#, PHP, Ruby, SQL, Bash, HTML, CSS, JSON, YAML, TOML, Markdown, and Dockerfile
+- Hello World in 10 languages
+- Studio type, buttons, labels, and contrast cleaned up for the live demo
+
+![Theme thumbnails in Studio](docs/themes.png)
+
 ## What v0.4 does
 
 - Diff mode with a +/- gutter, including paste of a unified git diff
@@ -134,7 +146,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup on WSL, Linux, and macOS, and 
 
 ## Roadmap
 
-**0.5** — audio cues, a CLI that renders frames without the player, and a timeline editor for Studio.
+**0.6** — audio cues, a CLI that renders frames without the player, and a timeline editor for Studio.
 
 ## License
 

@@ -15,7 +15,7 @@ pub fn paint_typing(engine: Engine, mut px: [u8], t: f32) {
     paint_night(mut px)
     draw_text_center(engine.fonts, mut px, .Display, "Code types itself in", 640.0, 78.0, 44.0, with_alpha(CREAM, fade_in(t, 0.05, 0.4)))
 
-    let style: CodeStyle = CodeStyle { x: 250.0, y: 120.0, w: 780.0, h: 250.0, opacity: fade_in(t, 0.2, 0.35), font_size: 24.0, chrome: 0 }
+    let style: CodeStyle = CodeStyle { x: 250.0, y: 120.0, w: 780.0, h: 250.0, opacity: fade_in(t, 0.2, 0.35), font_size: 24.0, chrome: 0, radius: 18.0 }
     let reveal: f32 = span(t, 0.6, 3.2, .Linear)
     draw_code(engine.fonts, mut px, style, "hello.blood", "blood", TYPING_CODE, reveal, t, true)
 
@@ -27,6 +27,6 @@ pub fn paint_typing(engine: Engine, mut px: [u8], t: f32) {
 
 priv fn sample(engine: Engine, mut px: [u8], x: f32, y: f32, title: str, lang: str, line: str, o: f32) {
     if o <= 0.01 { return }
-    let style: CodeStyle = CodeStyle { x, y, w: 340.0, h: 150.0, opacity: o, font_size: 18.0, chrome: 0 }
+    let style: CodeStyle = CodeStyle { x, y, w: 340.0, h: 150.0, opacity: o, font_size: 18.0, chrome: 0, radius: 18.0 }
     draw_code(engine.fonts, mut px, style, title, lang, line, 1.0, 0.0, false)
 }

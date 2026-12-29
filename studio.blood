@@ -35,16 +35,25 @@ pub struct Studio {
     pub chrome: u32
     /// Extra padding around the code card, 0 to 40.
     pub pad: u32
+    /// 0 gradient, 1 solid, 2 transparent.
+    pub bg: u32
+    /// Corner radius of the code card, 0 to 28.
+    pub radius: u32
 }
 
 pub fn studio_new() -> Studio {
-    Studio { steps: [], theme: 0, aspect: 0, step_ms: 4500, type_first: 1, fx: 7, font_pct: 100, line_numbers: 1, res: 0, watermark: 1, chrome: 0, pad: 16 }
+    Studio { steps: [], theme: 0, aspect: 0, step_ms: 4500, type_first: 1, fx: 7, font_pct: 100, line_numbers: 1, res: 0, watermark: 1, chrome: 0, pad: 16, bg: 0, radius: 18 }
 }
 
 pub fn studio_frame(mut studio: Studio, watermark: u32, chrome: u32, pad: u32) {
     studio.watermark = if watermark == 0 { 0 } else { 1 }
     studio.chrome = if chrome > 2 { 0 } else { chrome }
     studio.pad = if pad > 40 { 40 } else { pad }
+}
+
+pub fn studio_style(mut studio: Studio, bg: u32, radius: u32) {
+    studio.bg = if bg > 2 { 0 } else { bg }
+    studio.radius = if radius > 28 { 28 } else { radius }
 }
 
 pub fn studio_look(mut studio: Studio, font_pct: u32, line_numbers: u32, res: u32) {
@@ -129,8 +138,8 @@ pub fn studio_duration_ms(studio: Studio) -> u32 {
 
 pub fn paint_studio(engine: Engine, mut px: [u8], time_ms: u32) {
     let studio: Studio = engine.studio
-    paint_studio_bg(mut px, studio.theme)
-    if studio.fx & 4 != 0 { paint_embers(mut px, studio.theme, time_ms) }
+    paint_studio_bg(mut px, studio.theme, studio.bg)
+    if studio.bg != 2 && studio.fx & 4 != 0 { paint_embers(mut px, studio.theme, time_ms) }
     let blank: bool = studio.steps.len() == 0 || (studio.steps.len() == 1 && studio.steps[0].code.len() == 0)
     if blank {
         let cx: f32 = frame_width(px).to_f32() * 0.5
@@ -200,12 +209,28 @@ priv fn paint_watermark(fonts: Fonts, mut px: [u8], theme: u32) {
     let _ = draw_text(fonts, mut px, .Sans, label, x, fh - 16.0, size, with_alpha(theme_muted(theme), 0.72))
 }
 
-priv fn paint_studio_bg(mut px: [u8], theme: u32) {
+priv fn paint_studio_bg(mut px: [u8], theme: u32, bg: u32) {
     let fw: u32 = frame_width(px)
     let fh: u32 = frame_height(px)
+    if bg == 2 {
+        for y in 0..fh {
+            let x: u32 = 0
+            while x < fw {
+                let i: u64 = (y.to_u64() * fw.to_u64() + x.to_u64()) * 4
+                if i + 3 < px.len() {
+                    px[i] = 0
+                    px[i + 1] = 0
+                    px[i + 2] = 0
+                    px[i + 3] = 0
+                }
+                x += 1
+            }
+        }
+        return
+    }
     for y in 0..fh {
         let t: f32 = y.to_f32() / fh.to_f32()
-        let c: Color = mix(theme_night_top(theme), theme_night(theme), t)
+        let c: Color = if bg == 1 { theme_night(theme) } else { mix(theme_night_top(theme), theme_night(theme), t) }
         let x: u32 = 0
         while x < fw {
             let i: u64 = (y.to_u64() * fw.to_u64() + x.to_u64()) * 4
@@ -218,7 +243,8 @@ priv fn paint_studio_bg(mut px: [u8], theme: u32) {
             x += 1
         }
     }
-    let glow: f32 = if theme_clamp(theme) == 2 { 0.08 } else { 0.10 }
+    if bg == 1 { return }
+    let glow: f32 = if theme_is_light(theme) { 0.08 } else { 0.10 }
     fill_circle(mut px, fw.to_f32() - 80.0, 70.0, 220.0, with_alpha(theme_glow(theme), glow))
     fill_circle(mut px, 40.0, fh.to_f32() - 30.0, 180.0, with_alpha(theme_glow(theme), glow * 0.55))
 }
@@ -280,7 +306,7 @@ priv fn studio_card(fonts: Fonts, px: [u8], studio: Studio, index: u32) -> CodeS
     let min_h: f32 = 220.0 * scale
     let card_h: f32 = if need < min_h { min_h } else if need > max_h { max_h } else { need }
     let card_y: f32 = std.f32.max((fh - card_h) * 0.42, caption_room + 18.0 * scale)
-    CodeStyle { x: card_x, y: card_y, w: card_w, h: card_h, opacity: 1.0, font_size: font, chrome: studio.chrome }
+    CodeStyle { x: card_x, y: card_y, w: card_w, h: card_h, opacity: 1.0, font_size: font, chrome: studio.chrome, radius: studio.radius.to_f32() }
 }
 
 priv fn diff_call_row(from_src: str, to_src: str, call_line: u32) -> u32 {
@@ -372,4 +398,14 @@ test "studio duration follows the step count" {
     studio_look(mut studio, 100, 1, 1)
     assert studio_width(studio) == 1080
     assert studio_height(studio) == 1080
+    studio_config(mut studio, 7, 0, 2000, 0, 5)
+    assert studio.theme == 7
+    studio_config(mut studio, 1, 0, 2000, 0, 5)
+    assert studio.theme == 1
+    studio_style(mut studio, 2, 8)
+    assert studio.bg == 2
+    assert studio.radius == 8
+    studio_style(mut studio, 9, 40)
+    assert studio.bg == 0
+    assert studio.radius == 28
 }

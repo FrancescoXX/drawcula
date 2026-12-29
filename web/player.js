@@ -24,7 +24,42 @@ const LANGS = [
   ["typescript", "TypeScript"],
   ["python", "Python"],
   ["go", "Go"],
+  ["c", "C"],
+  ["cpp", "C++"],
+  ["java", "Java"],
+  ["kotlin", "Kotlin"],
+  ["swift", "Swift"],
+  ["zig", "Zig"],
+  ["csharp", "C#"],
+  ["php", "PHP"],
+  ["ruby", "Ruby"],
+  ["sql", "SQL"],
+  ["bash", "Bash"],
+  ["html", "HTML"],
+  ["css", "CSS"],
+  ["json", "JSON"],
+  ["yaml", "YAML"],
+  ["toml", "TOML"],
+  ["markdown", "Markdown"],
+  ["dockerfile", "Dockerfile"],
 ];
+
+const THEMES = [
+  { id: "vampire", label: "Vampire", bg: "#14080c", panel: "#1a0c12", ink: "#f4e8e2", kw: "#ff5a72" },
+  { id: "nosferatu", label: "Nosferatu", bg: "#08080a", panel: "#121012", ink: "#e8e4e0", kw: "#ff7882" },
+  { id: "midnight", label: "Midnight", bg: "#060a18", panel: "#0c1224", ink: "#e2eaf8", kw: "#78b4ff" },
+  { id: "crypt", label: "Crypt", bg: "#070b14", panel: "#10182a", ink: "#e6eefc", kw: "#7ec8ff" },
+  { id: "candlelight", label: "Candlelight", bg: "#faf2e2", panel: "#fffaf0", ink: "#302014", kw: "#a83e1c" },
+  { id: "parchment", label: "Parchment", bg: "#f3e6d4", panel: "#fff8ee", ink: "#2a1a16", kw: "#9b2335" },
+  { id: "monokai", label: "Monokai", bg: "#272822", panel: "#272822", ink: "#f8f8f2", kw: "#ff7ab0" },
+  { id: "github-dark", label: "GitHub dark", bg: "#0d1117", panel: "#161b22", ink: "#e6edf3", kw: "#ff7b72" },
+  { id: "github-light", label: "GitHub light", bg: "#f6f8fa", panel: "#ffffff", ink: "#1f2328", kw: "#cf222e" },
+];
+
+const THEME_IDS = {
+  vampire: 0, crypt: 1, parchment: 2, nosferatu: 3, midnight: 4,
+  candlelight: 5, monokai: 6, "github-dark": 7, "github-light": 8,
+};
 
 const DEFAULT_STUDIO = {
   theme: "vampire",
@@ -99,6 +134,8 @@ function cloneStudio(src) {
   watermark: src.watermark !== false,
   chrome: src.chrome === 1 || src.chrome === 2 || src.chrome === "1" || src.chrome === "2" ? Number(src.chrome) : 0,
   pad: Number.isFinite(Number(src.pad)) ? Math.min(40, Math.max(0, Number(src.pad))) : 16,
+  bg: src.bg === "solid" || src.bg === "transparent" ? src.bg : "gradient",
+  radius: Number.isFinite(Number(src.radius)) ? Math.min(28, Math.max(0, Number(src.radius))) : 18,
   steps: src.steps.map((step) => ({
       lang: step.lang,
       title: step.title,
@@ -127,9 +164,18 @@ function formatTime(ms) {
 }
 
 function themeId(name) {
-  if (name === "crypt") return 1;
-  if (name === "parchment") return 2;
+  return Object.prototype.hasOwnProperty.call(THEME_IDS, name) ? THEME_IDS[name] : 0;
+}
+
+function bgId(name) {
+  if (name === "solid") return 1;
+  if (name === "transparent") return 2;
   return 0;
+}
+
+function hexRgb(hex) {
+  const n = hex.replace("#", "");
+  return [parseInt(n.slice(0, 2), 16), parseInt(n.slice(2, 4), 16), parseInt(n.slice(4, 6), 16)];
 }
 
 function activeCanvas() {
@@ -184,6 +230,7 @@ function syncStudio() {
   );
   e.drawcula_studio_look(state.handle, state.studio.fontPct >>> 0, state.studio.lineNumbers ? 1 : 0, state.studio.res === "1080" ? 1 : 0);
   e.drawcula_studio_frame(state.handle, state.studio.watermark ? 1 : 0, state.studio.chrome >>> 0, state.studio.pad >>> 0);
+  if (e.drawcula_studio_style) e.drawcula_studio_style(state.handle, bgId(state.studio.bg), state.studio.radius >>> 0);
   for (const step of state.studio.steps) {
     const lang = writeBytes(step.lang);
     const title = writeBytes(step.title || "snippet");
@@ -212,7 +259,32 @@ function render() {
     e.drawcula_render(state.handle, state.ptr, state.bufPixels + 8, state.timeMs >>> 0, state.scene >>> 0);
   }
   const pixels = new Uint8ClampedArray(e.memory.buffer, state.ptr, state.width * state.height * 4);
-  ctx.putImageData(new ImageData(pixels, state.width, state.height), 0, 0);
+  if (state.mode === "studio" && state.studio.bg === "transparent") {
+    const shown = new Uint8ClampedArray(pixels);
+    const theme = THEMES.find((item) => item.id === state.studio.theme) || THEMES[0];
+    const fill = state.exporting ? hexRgb(theme.bg) : null;
+    for (let i = 0; i < shown.length; i += 4) {
+      if (shown[i + 3] === 0) {
+        if (fill) {
+          shown[i] = fill[0];
+          shown[i + 1] = fill[1];
+          shown[i + 2] = fill[2];
+        } else {
+          const p = i / 4;
+          const x = p % state.width;
+          const y = Math.floor(p / state.width);
+          const on = ((x >> 3) + (y >> 3)) & 1;
+          shown[i] = on ? 42 : 24;
+          shown[i + 1] = on ? 42 : 24;
+          shown[i + 2] = on ? 46 : 26;
+        }
+        shown[i + 3] = 255;
+      }
+    }
+    ctx.putImageData(new ImageData(shown, state.width, state.height), 0, 0);
+  } else {
+    ctx.putImageData(new ImageData(pixels, state.width, state.height), 0, 0);
+  }
   const dur = state.durationMs || 1;
   const bar = state.mode === "studio" ? scrub : exampleScrub;
   const label = state.mode === "studio" ? clock : exampleClock;
@@ -294,7 +366,7 @@ function normalizeStudio(raw) {
   if (!raw || !Array.isArray(raw.steps) || raw.steps.length === 0) return base;
   const langs = new Set(LANGS.map((pair) => pair[0]));
   return {
-    theme: raw.theme === "crypt" || raw.theme === "parchment" ? raw.theme : "vampire",
+    theme: Object.prototype.hasOwnProperty.call(THEME_IDS, raw.theme) ? raw.theme : "vampire",
     aspect: raw.aspect === "9:16" || raw.aspect === "1:1" ? raw.aspect : "16:9",
     stepSec: Math.min(12, Math.max(1.5, Number(raw.stepSec) || 4.5)),
     typeFirst: raw.typeFirst !== false,
@@ -310,6 +382,8 @@ function normalizeStudio(raw) {
     watermark: raw.watermark !== false,
     chrome: raw.chrome === 1 || raw.chrome === 2 ? raw.chrome : 0,
     pad: Number.isFinite(Number(raw.pad)) ? Math.min(40, Math.max(0, Number(raw.pad))) : 16,
+    bg: raw.bg === "solid" || raw.bg === "transparent" ? raw.bg : "gradient",
+    radius: Number.isFinite(Number(raw.radius)) ? Math.min(28, Math.max(0, Number(raw.radius))) : 18,
     steps: raw.steps.slice(0, 12).map((step) => ({
       lang: langs.has(step.lang) ? step.lang : "blood",
       title: String(step.title || "snippet").slice(0, 64),
@@ -332,17 +406,45 @@ function languageFromName(filename) {
   if (name.endsWith(".js") || name.endsWith(".jsx") || name.endsWith(".mjs")) return "javascript";
   if (name.endsWith(".py")) return "python";
   if (name.endsWith(".go")) return "go";
+  if (name.endsWith(".c") || name.endsWith(".h")) return "c";
+  if (name.endsWith(".cpp") || name.endsWith(".cc") || name.endsWith(".cxx") || name.endsWith(".hpp")) return "cpp";
+  if (name.endsWith(".java")) return "java";
+  if (name.endsWith(".kt") || name.endsWith(".kts")) return "kotlin";
+  if (name.endsWith(".swift")) return "swift";
+  if (name.endsWith(".zig")) return "zig";
+  if (name.endsWith(".cs")) return "csharp";
+  if (name.endsWith(".php")) return "php";
+  if (name.endsWith(".rb")) return "ruby";
+  if (name.endsWith(".sql")) return "sql";
+  if (name.endsWith(".sh") || name.endsWith(".bash")) return "bash";
+  if (name.endsWith(".html") || name.endsWith(".htm")) return "html";
+  if (name.endsWith(".css")) return "css";
+  if (name.endsWith(".json")) return "json";
+  if (name.endsWith(".yml") || name.endsWith(".yaml")) return "yaml";
+  if (name.endsWith(".toml")) return "toml";
+  if (name.endsWith(".md") || name.endsWith(".markdown")) return "markdown";
+  if (name === "dockerfile" || name.endsWith("/dockerfile") || name.endsWith(".dockerfile")) return "dockerfile";
   return "";
 }
 
 function titleForLang(lang) {
-  const ext = { blood: "blood", rust: "rs", javascript: "js", typescript: "ts", python: "py", go: "go" };
+  const ext = {
+    blood: "blood", rust: "rs", javascript: "js", typescript: "ts", python: "py", go: "go",
+    c: "c", cpp: "cpp", java: "java", kotlin: "kt", swift: "swift", zig: "zig", csharp: "cs",
+    php: "php", ruby: "rb", sql: "sql", bash: "sh", html: "html", css: "css", json: "json",
+    yaml: "yml", toml: "toml", markdown: "md", dockerfile: "Dockerfile",
+  };
+  if (lang === "dockerfile") return "Dockerfile";
   return `snippet.${ext[lang] || "txt"}`;
 }
 
 function detectLanguage(code, filename) {
   const src = String(code || "");
-  const scores = { blood: 0, rust: 0, javascript: 0, typescript: 0, python: 0, go: 0 };
+  const scores = {
+    blood: 0, rust: 0, javascript: 0, typescript: 0, python: 0, go: 0,
+    c: 0, cpp: 0, java: 0, kotlin: 0, swift: 0, zig: 0, csharp: 0, php: 0, ruby: 0,
+    sql: 0, bash: 0, html: 0, css: 0, json: 0, yaml: 0, toml: 0, markdown: 0, dockerfile: 0,
+  };
   if (/\bpub fn\b/.test(src) || /\bview str\b/.test(src) || /\bfails \{/.test(src)) scores.blood += 4;
   if (/\bfn\b/.test(src) && /\blet\b/.test(src) && !/\bfunction\b/.test(src)) scores.blood += 1;
   if (/\bfn\b/.test(src) && (/&'?[a-z]/.test(src) || /println!/.test(src) || /->\s*&/.test(src))) scores.rust += 4;
@@ -352,6 +454,24 @@ function detectLanguage(code, filename) {
   if (/\bprint\(/.test(src) && !/\bconsole\./.test(src)) scores.python += 1;
   if (/\binterface\b/.test(src) || /:\s*(string|number|boolean)\b/.test(src)) scores.typescript += 3;
   if (/\bfunction\b/.test(src) || /\bconsole\.log\b/.test(src) || /\bconst\b/.test(src)) scores.javascript += 2;
+  if (/#include\s*[<"]/.test(src) || /\bint\s+main\s*\(/.test(src)) scores.c += 4;
+  if (/\bstd::/.test(src) || /#include\s*<iostream>/.test(src) || /\bcout\b/.test(src)) scores.cpp += 4;
+  if (/\bpublic\s+class\b/.test(src) || /\bSystem\.out\.print/.test(src)) scores.java += 4;
+  if (/\bfun\s+main\b/.test(src) || (/\bprintln\(/.test(src) && /\bfun\b/.test(src))) scores.kotlin += 4;
+  if (/\bfunc\s+\w+/.test(src) && (/\bimport\s+Foundation\b/.test(src) || /\blet\b/.test(src) || /\bvar\b/.test(src))) scores.swift += 3;
+  if (/\bpub\s+fn\s+main\b/.test(src) && /@import\(/.test(src)) scores.zig += 5;
+  if (/\busing\s+System\b/.test(src) || /\bConsole\.Write/.test(src)) scores.csharp += 4;
+  if (/<\?php/.test(src) || /\becho\s+["']/.test(src)) scores.php += 4;
+  if (/^\s*def\s+\w+/m.test(src) && (/\bend\b/.test(src) || /\bputs\b/.test(src))) scores.ruby += 4;
+  if (/\bSELECT\b/i.test(src) && /\bFROM\b/i.test(src)) scores.sql += 4;
+  if (/^#!.*\b(ba)?sh\b/m.test(src) || /^\s*echo\s+/m.test(src)) scores.bash += 3;
+  if (/<!DOCTYPE html>/i.test(src) || /<html[\s>]/i.test(src) || /<\/[a-z]+>/i.test(src)) scores.html += 4;
+  if (/[.#]?[a-z-]+\s*\{[^}]*:[^}]*;/.test(src)) scores.css += 3;
+  if (/^\s*[\{\[]/.test(src) && /"\s*:/.test(src)) scores.json += 4;
+  if (/^---\s*$/m.test(src) || (/^\s*[\w-]+:\s+\S/m.test(src) && !/[{};]/.test(src))) scores.yaml += 3;
+  if (/^\s*\[[\w.-]+\]\s*$/m.test(src) || /^\s*[\w.-]+\s*=\s*.+$/m.test(src) && !/\b(fn|func|def|function)\b/.test(src)) scores.toml += 3;
+  if (/^#{1,6}\s+\S/m.test(src) || /^```/m.test(src)) scores.markdown += 4;
+  if (/^\s*FROM\s+\S+/m.test(src) && /^\s*(RUN|CMD|COPY|WORKDIR)\b/m.test(src)) scores.dockerfile += 5;
   let best = "";
   let score = 0;
   for (const [lang, value] of Object.entries(scores)) {
@@ -535,16 +655,32 @@ function renderSteps() {
           <button type="button" data-act="remove" ${state.studio.steps.length === 1 ? "disabled" : ""}>Remove</button>
         </div>
       </div>
-      <select data-field="lang">${options}</select>
-      <input data-field="title" value="" title="Filename on the code window">
-      <input data-field="caption" value="" placeholder="Caption above the code, optional" title="Optional caption shown above the code card">
-      <div class="code-edit">
-        <div class="line-gutter" aria-label="Line numbers. Click a line to add a callout."></div>
-        <textarea data-field="code" spellcheck="false"></textarea>
+      <div class="step-fields">
+        <label class="field">Language
+          <select data-field="lang">${options}</select>
+        </label>
+        <label class="field">File name
+          <input data-field="title" value="" title="Filename on the code window">
+        </label>
       </div>
-      <label class="check"><input data-field="diff" type="checkbox" ${index === 0 ? "disabled" : ""} title="Show this step as a diff against the previous snippet"> Show as diff</label>
-      <input data-field="call-text" placeholder="Callout note. Click a line number to place it." title="Short note shown next to the selected line">
-      <input data-field="call-token" placeholder="Token on that line, optional" title="Optional word on the line for the arrow to point at">
+      <label class="field">Caption
+        <input data-field="caption" value="" title="Optional caption shown above the code card">
+      </label>
+      <label class="field">Code
+        <div class="code-edit">
+          <div class="line-gutter" aria-label="Line numbers. Click a line to add a callout."></div>
+          <textarea data-field="code" spellcheck="false"></textarea>
+        </div>
+      </label>
+      <label class="toggle"><input data-field="diff" type="checkbox" ${index === 0 ? "disabled" : ""} title="Show this step as a diff against the previous snippet"> Show as diff</label>
+      <div class="callout-row">
+        <label class="field">Callout note
+          <input data-field="call-text" title="Short note shown next to the selected line">
+        </label>
+        <label class="field">Callout token
+          <input data-field="call-token" title="Optional word on the line for the arrow to point at">
+        </label>
+      </div>
     `;
     card.querySelector('[data-field="title"]').value = step.title;
     card.querySelector('[data-field="caption"]').value = step.caption || "";
@@ -665,8 +801,41 @@ function studioChanged(rebuild) {
   }, 80);
 }
 
+function setPressed(root, attr, value) {
+  for (const btn of document.querySelectorAll(`${root} [${attr}]`)) {
+    btn.setAttribute("aria-pressed", btn.getAttribute(attr) === String(value) ? "true" : "false");
+  }
+}
+
+function renderThemePicker() {
+  const root = document.getElementById("theme-picker");
+  if (!root) return;
+  root.innerHTML = "";
+  for (const theme of THEMES) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "theme-thumb";
+    btn.dataset.theme = theme.id;
+    btn.setAttribute("aria-pressed", theme.id === state.studio.theme ? "true" : "false");
+    btn.innerHTML = `<span class="thumb-stage" style="background:${theme.bg}"><span class="thumb-card" style="background:${theme.panel};color:${theme.ink}"><span style="color:${theme.kw}">fn</span> hi</span></span><span class="name">${theme.label}</span>`;
+    btn.addEventListener("click", () => {
+      state.studio.theme = theme.id;
+      document.getElementById("theme").value = theme.id;
+      renderThemePicker();
+      studioChanged(false);
+    });
+    root.appendChild(btn);
+  }
+}
+
 function fillOptions() {
   document.getElementById("theme").value = state.studio.theme;
+  renderThemePicker();
+  setPressed("#bg-seg", "data-bg", state.studio.bg);
+  setPressed("#chrome-seg", "data-chrome", state.studio.chrome);
+  setPressed("#aspect-seg", "data-aspect", state.studio.aspect);
+  setPressed("#format-seg", "data-format", state.studio.format);
+  setPressed("#res-seg", "data-res", state.studio.res);
   document.getElementById("aspect").value = state.studio.aspect;
   document.getElementById("step-sec").value = String(state.studio.stepSec);
   document.getElementById("type-first").checked = state.studio.typeFirst;
@@ -681,6 +850,7 @@ function fillOptions() {
   document.getElementById("gif-fps").value = String(state.studio.gifFps);
   document.getElementById("chrome").value = String(state.studio.chrome);
   document.getElementById("pad").value = String(state.studio.pad);
+  document.getElementById("radius").value = String(state.studio.radius);
   document.getElementById("watermark").checked = state.studio.watermark;
   const empty = state.studio.steps.length === 1 && !state.studio.steps[0].code.trim();
   document.getElementById("empty-hint").hidden = !empty;
@@ -756,6 +926,33 @@ const PRESETS = [
       steps: [
         { lang: "python", title: "before.py", code: "def last(items):\n    return items[len(items)]\n" },
         { lang: "python", title: "after.py", code: "def last(items):\n    return items[len(items) - 1]\n", diff: true, callLine: 2, callToken: "- 1", callText: "Last index is length minus one" },
+      ],
+    },
+  },
+  {
+    id: "hello10",
+    label: "Hello World in 10 languages",
+    studio: {
+      theme: "nosferatu",
+      aspect: "16:9",
+      stepSec: 3.2,
+      typeFirst: true,
+      glow: true,
+      drip: true,
+      embers: false,
+      bg: "gradient",
+      radius: 12,
+      steps: [
+        { lang: "blood", title: "hello.blood", code: "pub fn main() {\n    print(\"hello\")\n}\n" },
+        { lang: "rust", title: "hello.rs", code: "fn main() {\n    println!(\"hello\");\n}\n" },
+        { lang: "python", title: "hello.py", code: "print(\"hello\")\n" },
+        { lang: "c", title: "hello.c", code: "#include <stdio.h>\nint main(void) {\n    puts(\"hello\");\n}\n" },
+        { lang: "java", title: "Hello.java", code: "public class Hello {\n    public static void main(String[] args) {\n        System.out.println(\"hello\");\n    }\n}\n" },
+        { lang: "kotlin", title: "hello.kt", code: "fun main() {\n    println(\"hello\")\n}\n" },
+        { lang: "swift", title: "hello.swift", code: "print(\"hello\")\n" },
+        { lang: "go", title: "hello.go", code: "func main() {\n    println(\"hello\")\n}\n" },
+        { lang: "ruby", title: "hello.rb", code: "puts \"hello\"\n" },
+        { lang: "sql", title: "hello.sql", code: "SELECT 'hello';\n" },
       ],
     },
   },
@@ -1182,14 +1379,49 @@ document.getElementById("add-step").addEventListener("click", () => {
   state.studio.steps.push({ lang: "blood", title: "snippet.blood", code: "", diff: false, callLine: 0, callToken: "", callText: "", caption: "", langLocked: false });
   studioChanged(true);
 });
-document.getElementById("theme").addEventListener("change", (ev) => {
-  state.studio.theme = ev.target.value;
-  studioChanged(false);
-});
 document.getElementById("aspect").addEventListener("change", (ev) => {
   state.studio.aspect = ev.target.value;
   studioChanged(false);
 });
+for (const btn of document.querySelectorAll("#bg-seg [data-bg]")) {
+  btn.addEventListener("click", () => {
+    state.studio.bg = btn.dataset.bg;
+    fillOptions();
+    studioChanged(false);
+  });
+}
+for (const btn of document.querySelectorAll("#chrome-seg [data-chrome]")) {
+  btn.addEventListener("click", () => {
+    state.studio.chrome = Number(btn.dataset.chrome) || 0;
+    document.getElementById("chrome").value = String(state.studio.chrome);
+    fillOptions();
+    studioChanged(false);
+  });
+}
+for (const btn of document.querySelectorAll("#aspect-seg [data-aspect]")) {
+  btn.addEventListener("click", () => {
+    state.studio.aspect = btn.dataset.aspect;
+    document.getElementById("aspect").value = state.studio.aspect;
+    fillOptions();
+    studioChanged(false);
+  });
+}
+for (const btn of document.querySelectorAll("#format-seg [data-format]")) {
+  btn.addEventListener("click", () => {
+    state.studio.format = btn.dataset.format;
+    document.getElementById("export-format").value = state.studio.format;
+    fillOptions();
+    persist();
+  });
+}
+for (const btn of document.querySelectorAll("#res-seg [data-res]")) {
+  btn.addEventListener("click", () => {
+    state.studio.res = btn.dataset.res === "1080" ? "1080" : "720";
+    document.getElementById("export-res").value = state.studio.res;
+    fillOptions();
+    studioChanged(false);
+  });
+}
 document.getElementById("step-sec").addEventListener("change", (ev) => {
   state.studio.stepSec = Math.min(12, Math.max(1.5, Number(ev.target.value) || 4.5));
   ev.target.value = String(state.studio.stepSec);
@@ -1235,8 +1467,8 @@ document.getElementById("gif-fps").addEventListener("change", (ev) => {
   state.studio.gifFps = Number(ev.target.value) || 12;
   persist();
 });
-document.getElementById("chrome").addEventListener("change", (ev) => {
-  state.studio.chrome = Number(ev.target.value) || 0;
+document.getElementById("radius").addEventListener("input", (ev) => {
+  state.studio.radius = Math.min(28, Math.max(0, Number(ev.target.value) || 0));
   studioChanged(false);
 });
 document.getElementById("pad").addEventListener("input", (ev) => {
@@ -1259,7 +1491,18 @@ document.getElementById("copy-link").addEventListener("click", async () => {
 
 function snapshotBlob() {
   return new Promise((resolve, reject) => {
-    activeCanvas().toBlob((blob) => blob ? resolve(blob) : reject(new Error("could not make a PNG")), "image/png");
+    const canvas = activeCanvas();
+    if (state.mode === "studio" && state.studio.bg === "transparent" && state.wasm) {
+      const pixels = new Uint8ClampedArray(state.wasm.memory.buffer, state.ptr, state.width * state.height * 4);
+      const out = document.createElement("canvas");
+      out.width = state.width;
+      out.height = state.height;
+      const ctx = out.getContext("2d");
+      ctx.putImageData(new ImageData(new Uint8ClampedArray(pixels), state.width, state.height), 0, 0);
+      out.toBlob((blob) => blob ? resolve(blob) : reject(new Error("could not make a PNG")), "image/png");
+      return;
+    }
+    canvas.toBlob((blob) => blob ? resolve(blob) : reject(new Error("could not make a PNG")), "image/png");
   });
 }
 

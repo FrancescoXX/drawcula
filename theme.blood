@@ -1,14 +1,27 @@
 namespace drawcula
 
-/// 0 vampire, 1 crypt, 2 parchment.
+/// 0 vampire, 1 crypt, 2 parchment, 3 nosferatu, 4 midnight,
+/// 5 candlelight, 6 monokai, 7 github-dark, 8 github-light.
+/// Old share links keep 0, 1, and 2.
 pub fn theme_clamp(theme: u32) -> u32 {
-    if theme > 2 { 0 } else { theme }
+    if theme > 8 { 0 } else { theme }
+}
+
+pub fn theme_is_light(theme: u32) -> bool {
+    let t: u32 = theme_clamp(theme)
+    t == 2 || t == 5 || t == 8
 }
 
 pub fn theme_night(theme: u32) -> Color {
     match theme_clamp(theme) {
         1 => Color { r: 7, g: 11, b: 20, a: 255 }
         2 => Color { r: 243, g: 230, b: 212, a: 255 }
+        3 => Color { r: 8, g: 8, b: 10, a: 255 }
+        4 => Color { r: 6, g: 10, b: 24, a: 255 }
+        5 => Color { r: 250, g: 242, b: 226, a: 255 }
+        6 => Color { r: 39, g: 40, b: 34, a: 255 }
+        7 => Color { r: 13, g: 17, b: 23, a: 255 }
+        8 => Color { r: 246, g: 248, b: 250, a: 255 }
         _ => NIGHT
     }
 }
@@ -17,6 +30,12 @@ pub fn theme_night_top(theme: u32) -> Color {
     match theme_clamp(theme) {
         1 => Color { r: 16, g: 28, b: 48, a: 255 }
         2 => Color { r: 255, g: 246, b: 232, a: 255 }
+        3 => Color { r: 22, g: 18, b: 20, a: 255 }
+        4 => Color { r: 12, g: 20, b: 42, a: 255 }
+        5 => Color { r: 255, g: 248, b: 236, a: 255 }
+        6 => Color { r: 50, g: 51, b: 44, a: 255 }
+        7 => Color { r: 22, g: 27, b: 34, a: 255 }
+        8 => Color { r: 255, g: 255, b: 255, a: 255 }
         _ => Color { r: 28, g: 10, b: 16, a: 255 }
     }
 }
@@ -25,6 +44,12 @@ pub fn theme_panel(theme: u32) -> Color {
     match theme_clamp(theme) {
         1 => Color { r: 16, g: 24, b: 42, a: 255 }
         2 => Color { r: 255, g: 248, b: 238, a: 255 }
+        3 => Color { r: 18, g: 16, b: 18, a: 255 }
+        4 => Color { r: 12, g: 18, b: 36, a: 255 }
+        5 => Color { r: 255, g: 250, b: 240, a: 255 }
+        6 => Color { r: 39, g: 40, b: 34, a: 255 }
+        7 => Color { r: 22, g: 27, b: 34, a: 255 }
+        8 => Color { r: 255, g: 255, b: 255, a: 255 }
         _ => PANEL
     }
 }
@@ -33,6 +58,12 @@ pub fn theme_line(theme: u32) -> Color {
     match theme_clamp(theme) {
         1 => Color { r: 36, g: 54, b: 86, a: 255 }
         2 => Color { r: 214, g: 186, b: 160, a: 255 }
+        3 => Color { r: 48, g: 42, b: 46, a: 255 }
+        4 => Color { r: 32, g: 48, b: 78, a: 255 }
+        5 => Color { r: 220, g: 196, b: 160, a: 255 }
+        6 => Color { r: 73, g: 72, b: 62, a: 255 }
+        7 => Color { r: 48, g: 54, b: 61, a: 255 }
+        8 => Color { r: 208, g: 215, b: 222, a: 255 }
         _ => LINE
     }
 }
@@ -41,6 +72,12 @@ pub fn theme_cream(theme: u32) -> Color {
     match theme_clamp(theme) {
         1 => Color { r: 230, g: 238, b: 252, a: 255 }
         2 => Color { r: 42, g: 26, b: 22, a: 255 }
+        3 => Color { r: 232, g: 228, b: 224, a: 255 }
+        4 => Color { r: 226, g: 234, b: 248, a: 255 }
+        5 => Color { r: 48, g: 32, b: 20, a: 255 }
+        6 => Color { r: 248, g: 248, b: 242, a: 255 }
+        7 => Color { r: 230, g: 237, b: 243, a: 255 }
+        8 => Color { r: 31, g: 35, b: 40, a: 255 }
         _ => CREAM
     }
 }
@@ -49,6 +86,12 @@ pub fn theme_muted(theme: u32) -> Color {
     match theme_clamp(theme) {
         1 => Color { r: 138, g: 160, b: 194, a: 255 }
         2 => Color { r: 122, g: 92, b: 82, a: 255 }
+        3 => Color { r: 140, g: 132, b: 136, a: 255 }
+        4 => Color { r: 130, g: 150, b: 180, a: 255 }
+        5 => Color { r: 130, g: 100, b: 72, a: 255 }
+        6 => Color { r: 117, g: 113, b: 94, a: 255 }
+        7 => Color { r: 139, g: 148, b: 158, a: 255 }
+        8 => Color { r: 101, g: 109, b: 118, a: 255 }
         _ => MUTED
     }
 }
@@ -57,6 +100,12 @@ pub fn theme_accent(theme: u32) -> Color {
     match theme_clamp(theme) {
         1 => Color { r: 110, g: 200, b: 255, a: 255 }
         2 => Color { r: 155, g: 35, b: 53, a: 255 }
+        3 => Color { r: 196, g: 48, b: 64, a: 255 }
+        4 => Color { r: 90, g: 170, b: 255, a: 255 }
+        5 => Color { r: 176, g: 84, b: 28, a: 255 }
+        6 => Color { r: 249, g: 38, b: 114, a: 255 }
+        7 => Color { r: 88, g: 166, b: 255, a: 255 }
+        8 => Color { r: 9, g: 105, b: 218, a: 255 }
         _ => BLOOD
     }
 }
@@ -65,53 +114,213 @@ pub fn theme_glow(theme: u32) -> Color {
     match theme_clamp(theme) {
         1 => Color { r: 70, g: 140, b: 220, a: 255 }
         2 => Color { r: 196, g: 120, b: 72, a: 255 }
+        3 => Color { r: 160, g: 40, b: 52, a: 255 }
+        4 => Color { r: 50, g: 110, b: 200, a: 255 }
+        5 => Color { r: 210, g: 140, b: 64, a: 255 }
+        6 => Color { r: 166, g: 226, b: 46, a: 255 }
+        7 => Color { r: 56, g: 139, b: 253, a: 255 }
+        8 => Color { r: 84, g: 174, b: 255, a: 255 }
         _ => BLOOD
     }
 }
 
-/// Syntax colors. Parchment uses darker ink so code stays readable on paper.
+/// Syntax colors. Light themes use darker ink so code stays readable.
 pub fn theme_tone(theme: u32, tone: syntax.Tone) -> Color {
-    if theme_clamp(theme) == 2 {
-        match tone {
-            .Keyword => Color { r: 155, g: 35, b: 53, a: 255 }
-            .StringLit => Color { r: 138, g: 75, b: 8, a: 255 }
-            .Comment => Color { r: 138, g: 116, b: 108, a: 255 }
-            .Number => Color { r: 140, g: 72, b: 16, a: 255 }
-            .Type => Color { r: 15, g: 107, b: 92, a: 255 }
-            .Function => Color { r: 91, g: 61, b: 154, a: 255 }
-            .Property => Color { r: 15, g: 107, b: 92, a: 255 }
-            .Parameter => Color { r: 42, g: 26, b: 22, a: 255 }
-            .Variable => Color { r: 42, g: 26, b: 22, a: 255 }
-            .Constant => Color { r: 140, g: 72, b: 16, a: 255 }
-            .Operator => Color { r: 90, g: 58, b: 52, a: 255 }
-            .Punctuation => Color { r: 110, g: 78, b: 70, a: 255 }
-            .Addition => Color { r: 15, g: 107, b: 92, a: 255 }
-            .Deletion => Color { r: 155, g: 35, b: 53, a: 255 }
-            .Info => Color { r: 91, g: 61, b: 154, a: 255 }
-            .Space => Color { r: 42, g: 26, b: 22, a: 255 }
-            .Plain => Color { r: 42, g: 26, b: 22, a: 255 }
-        }
-    } else if theme_clamp(theme) == 1 {
-        match tone {
-            .Keyword => Color { r: 126, g: 200, b: 255, a: 255 }
-            .StringLit => Color { r: 240, g: 198, b: 116, a: 255 }
-            .Comment => Color { r: 122, g: 144, b: 176, a: 255 }
-            .Number => Color { r: 255, g: 196, b: 140, a: 255 }
-            .Type => Color { r: 139, g: 224, b: 200, a: 255 }
-            .Function => Color { r: 210, g: 180, b: 255, a: 255 }
-            .Property => Color { r: 139, g: 224, b: 200, a: 255 }
-            .Parameter => Color { r: 230, g: 238, b: 252, a: 255 }
-            .Variable => Color { r: 230, g: 238, b: 252, a: 255 }
-            .Constant => Color { r: 255, g: 196, b: 140, a: 255 }
-            .Operator => Color { r: 196, g: 214, b: 236, a: 255 }
-            .Punctuation => Color { r: 160, g: 180, b: 210, a: 255 }
-            .Addition => Color { r: 139, g: 224, b: 200, a: 255 }
-            .Deletion => Color { r: 126, g: 200, b: 255, a: 255 }
-            .Info => Color { r: 210, g: 180, b: 255, a: 255 }
-            .Space => Color { r: 230, g: 238, b: 252, a: 255 }
-            .Plain => Color { r: 230, g: 238, b: 252, a: 255 }
-        }
-    } else {
-        tone_color(tone)
+    let t: u32 = theme_clamp(theme)
+    if t == 0 { return tone_color(tone) }
+    if t == 2 { return parchment_tone(tone) }
+    if t == 1 { return crypt_tone(tone) }
+    if t == 3 { return nosferatu_tone(tone) }
+    if t == 4 { return midnight_tone(tone) }
+    if t == 5 { return candle_tone(tone) }
+    if t == 6 { return monokai_tone(tone) }
+    if t == 7 { return github_dark_tone(tone) }
+    github_light_tone(tone)
+}
+
+priv fn parchment_tone(tone: syntax.Tone) -> Color {
+    match tone {
+        .Keyword => Color { r: 155, g: 35, b: 53, a: 255 }
+        .StringLit => Color { r: 138, g: 75, b: 8, a: 255 }
+        .Comment => Color { r: 138, g: 116, b: 108, a: 255 }
+        .Number => Color { r: 140, g: 72, b: 16, a: 255 }
+        .Type => Color { r: 15, g: 107, b: 92, a: 255 }
+        .Function => Color { r: 91, g: 61, b: 154, a: 255 }
+        .Property => Color { r: 15, g: 107, b: 92, a: 255 }
+        .Parameter => Color { r: 42, g: 26, b: 22, a: 255 }
+        .Variable => Color { r: 42, g: 26, b: 22, a: 255 }
+        .Constant => Color { r: 140, g: 72, b: 16, a: 255 }
+        .Operator => Color { r: 90, g: 58, b: 52, a: 255 }
+        .Punctuation => Color { r: 110, g: 78, b: 70, a: 255 }
+        .Addition => Color { r: 15, g: 107, b: 92, a: 255 }
+        .Deletion => Color { r: 155, g: 35, b: 53, a: 255 }
+        .Info => Color { r: 91, g: 61, b: 154, a: 255 }
+        .Space => Color { r: 42, g: 26, b: 22, a: 255 }
+        .Plain => Color { r: 42, g: 26, b: 22, a: 255 }
     }
+}
+
+priv fn crypt_tone(tone: syntax.Tone) -> Color {
+    match tone {
+        .Keyword => Color { r: 126, g: 200, b: 255, a: 255 }
+        .StringLit => Color { r: 240, g: 198, b: 116, a: 255 }
+        .Comment => Color { r: 122, g: 144, b: 176, a: 255 }
+        .Number => Color { r: 255, g: 196, b: 140, a: 255 }
+        .Type => Color { r: 139, g: 224, b: 200, a: 255 }
+        .Function => Color { r: 210, g: 180, b: 255, a: 255 }
+        .Property => Color { r: 139, g: 224, b: 200, a: 255 }
+        .Parameter => Color { r: 230, g: 238, b: 252, a: 255 }
+        .Variable => Color { r: 230, g: 238, b: 252, a: 255 }
+        .Constant => Color { r: 255, g: 196, b: 140, a: 255 }
+        .Operator => Color { r: 196, g: 214, b: 236, a: 255 }
+        .Punctuation => Color { r: 160, g: 180, b: 210, a: 255 }
+        .Addition => Color { r: 139, g: 224, b: 200, a: 255 }
+        .Deletion => Color { r: 126, g: 200, b: 255, a: 255 }
+        .Info => Color { r: 210, g: 180, b: 255, a: 255 }
+        .Space => Color { r: 230, g: 238, b: 252, a: 255 }
+        .Plain => Color { r: 230, g: 238, b: 252, a: 255 }
+    }
+}
+
+priv fn nosferatu_tone(tone: syntax.Tone) -> Color {
+    match tone {
+        .Keyword => Color { r: 255, g: 120, b: 130, a: 255 }
+        .StringLit => Color { r: 220, g: 190, b: 140, a: 255 }
+        .Comment => Color { r: 110, g: 104, b: 108, a: 255 }
+        .Number => Color { r: 180, g: 200, b: 220, a: 255 }
+        .Type => Color { r: 160, g: 190, b: 180, a: 255 }
+        .Function => Color { r: 210, g: 180, b: 200, a: 255 }
+        .Property => Color { r: 160, g: 190, b: 180, a: 255 }
+        .Parameter => Color { r: 232, g: 228, b: 224, a: 255 }
+        .Variable => Color { r: 232, g: 228, b: 224, a: 255 }
+        .Constant => Color { r: 180, g: 200, b: 220, a: 255 }
+        .Operator => Color { r: 196, g: 188, b: 184, a: 255 }
+        .Punctuation => Color { r: 160, g: 152, b: 148, a: 255 }
+        .Addition => Color { r: 160, g: 190, b: 180, a: 255 }
+        .Deletion => Color { r: 255, g: 120, b: 130, a: 255 }
+        .Info => Color { r: 210, g: 180, b: 200, a: 255 }
+        .Space => Color { r: 232, g: 228, b: 224, a: 255 }
+        .Plain => Color { r: 232, g: 228, b: 224, a: 255 }
+    }
+}
+
+priv fn midnight_tone(tone: syntax.Tone) -> Color {
+    match tone {
+        .Keyword => Color { r: 120, g: 180, b: 255, a: 255 }
+        .StringLit => Color { r: 240, g: 200, b: 120, a: 255 }
+        .Comment => Color { r: 110, g: 130, b: 160, a: 255 }
+        .Number => Color { r: 255, g: 176, b: 120, a: 255 }
+        .Type => Color { r: 120, g: 220, b: 200, a: 255 }
+        .Function => Color { r: 196, g: 168, b: 255, a: 255 }
+        .Property => Color { r: 120, g: 220, b: 200, a: 255 }
+        .Parameter => Color { r: 226, g: 234, b: 248, a: 255 }
+        .Variable => Color { r: 226, g: 234, b: 248, a: 255 }
+        .Constant => Color { r: 255, g: 176, b: 120, a: 255 }
+        .Operator => Color { r: 180, g: 200, b: 230, a: 255 }
+        .Punctuation => Color { r: 150, g: 170, b: 200, a: 255 }
+        .Addition => Color { r: 120, g: 220, b: 200, a: 255 }
+        .Deletion => Color { r: 120, g: 180, b: 255, a: 255 }
+        .Info => Color { r: 196, g: 168, b: 255, a: 255 }
+        .Space => Color { r: 226, g: 234, b: 248, a: 255 }
+        .Plain => Color { r: 226, g: 234, b: 248, a: 255 }
+    }
+}
+
+priv fn candle_tone(tone: syntax.Tone) -> Color {
+    match tone {
+        .Keyword => Color { r: 168, g: 62, b: 28, a: 255 }
+        .StringLit => Color { r: 120, g: 78, b: 16, a: 255 }
+        .Comment => Color { r: 150, g: 128, b: 104, a: 255 }
+        .Number => Color { r: 140, g: 72, b: 16, a: 255 }
+        .Type => Color { r: 28, g: 110, b: 96, a: 255 }
+        .Function => Color { r: 112, g: 64, b: 148, a: 255 }
+        .Property => Color { r: 28, g: 110, b: 96, a: 255 }
+        .Parameter => Color { r: 48, g: 32, b: 20, a: 255 }
+        .Variable => Color { r: 48, g: 32, b: 20, a: 255 }
+        .Constant => Color { r: 140, g: 72, b: 16, a: 255 }
+        .Operator => Color { r: 96, g: 68, b: 48, a: 255 }
+        .Punctuation => Color { r: 120, g: 92, b: 68, a: 255 }
+        .Addition => Color { r: 28, g: 110, b: 96, a: 255 }
+        .Deletion => Color { r: 168, g: 62, b: 28, a: 255 }
+        .Info => Color { r: 112, g: 64, b: 148, a: 255 }
+        .Space => Color { r: 48, g: 32, b: 20, a: 255 }
+        .Plain => Color { r: 48, g: 32, b: 20, a: 255 }
+    }
+}
+
+priv fn monokai_tone(tone: syntax.Tone) -> Color {
+    match tone {
+        .Keyword => Color { r: 249, g: 38, b: 114, a: 255 }
+        .StringLit => Color { r: 230, g: 219, b: 116, a: 255 }
+        .Comment => Color { r: 117, g: 113, b: 94, a: 255 }
+        .Number => Color { r: 174, g: 129, b: 255, a: 255 }
+        .Type => Color { r: 102, g: 217, b: 239, a: 255 }
+        .Function => Color { r: 166, g: 226, b: 46, a: 255 }
+        .Property => Color { r: 102, g: 217, b: 239, a: 255 }
+        .Parameter => Color { r: 248, g: 248, b: 242, a: 255 }
+        .Variable => Color { r: 248, g: 248, b: 242, a: 255 }
+        .Constant => Color { r: 174, g: 129, b: 255, a: 255 }
+        .Operator => Color { r: 249, g: 38, b: 114, a: 255 }
+        .Punctuation => Color { r: 248, g: 248, b: 242, a: 255 }
+        .Addition => Color { r: 166, g: 226, b: 46, a: 255 }
+        .Deletion => Color { r: 249, g: 38, b: 114, a: 255 }
+        .Info => Color { r: 102, g: 217, b: 239, a: 255 }
+        .Space => Color { r: 248, g: 248, b: 242, a: 255 }
+        .Plain => Color { r: 248, g: 248, b: 242, a: 255 }
+    }
+}
+
+priv fn github_dark_tone(tone: syntax.Tone) -> Color {
+    match tone {
+        .Keyword => Color { r: 255, g: 123, b: 114, a: 255 }
+        .StringLit => Color { r: 165, g: 214, b: 255, a: 255 }
+        .Comment => Color { r: 139, g: 148, b: 158, a: 255 }
+        .Number => Color { r: 121, g: 192, b: 255, a: 255 }
+        .Type => Color { r: 255, g: 166, b: 87, a: 255 }
+        .Function => Color { r: 210, g: 168, b: 255, a: 255 }
+        .Property => Color { r: 121, g: 192, b: 255, a: 255 }
+        .Parameter => Color { r: 230, g: 237, b: 243, a: 255 }
+        .Variable => Color { r: 230, g: 237, b: 243, a: 255 }
+        .Constant => Color { r: 121, g: 192, b: 255, a: 255 }
+        .Operator => Color { r: 255, g: 123, b: 114, a: 255 }
+        .Punctuation => Color { r: 230, g: 237, b: 243, a: 255 }
+        .Addition => Color { r: 63, g: 185, b: 80, a: 255 }
+        .Deletion => Color { r: 255, g: 123, b: 114, a: 255 }
+        .Info => Color { r: 210, g: 168, b: 255, a: 255 }
+        .Space => Color { r: 230, g: 237, b: 243, a: 255 }
+        .Plain => Color { r: 230, g: 237, b: 243, a: 255 }
+    }
+}
+
+priv fn github_light_tone(tone: syntax.Tone) -> Color {
+    match tone {
+        .Keyword => Color { r: 207, g: 34, b: 46, a: 255 }
+        .StringLit => Color { r: 10, g: 48, b: 105, a: 255 }
+        .Comment => Color { r: 110, g: 119, b: 129, a: 255 }
+        .Number => Color { r: 5, g: 80, b: 174, a: 255 }
+        .Type => Color { r: 149, g: 56, b: 0, a: 255 }
+        .Function => Color { r: 130, g: 80, b: 223, a: 255 }
+        .Property => Color { r: 5, g: 80, b: 174, a: 255 }
+        .Parameter => Color { r: 31, g: 35, b: 40, a: 255 }
+        .Variable => Color { r: 31, g: 35, b: 40, a: 255 }
+        .Constant => Color { r: 5, g: 80, b: 174, a: 255 }
+        .Operator => Color { r: 207, g: 34, b: 46, a: 255 }
+        .Punctuation => Color { r: 31, g: 35, b: 40, a: 255 }
+        .Addition => Color { r: 26, g: 127, b: 55, a: 255 }
+        .Deletion => Color { r: 207, g: 34, b: 46, a: 255 }
+        .Info => Color { r: 130, g: 80, b: 223, a: 255 }
+        .Space => Color { r: 31, g: 35, b: 40, a: 255 }
+        .Plain => Color { r: 31, g: 35, b: 40, a: 255 }
+    }
+}
+
+test "old theme ids stay put" {
+    assert theme_clamp(0) == 0
+    assert theme_clamp(1) == 1
+    assert theme_clamp(2) == 2
+    assert theme_clamp(8) == 8
+    assert theme_clamp(9) == 0
+    assert theme_is_light(5)
+    assert theme_is_light(8)
+    assert !theme_is_light(0)
 }

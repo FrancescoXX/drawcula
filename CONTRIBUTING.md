@@ -61,9 +61,9 @@ CI runs those three commands on every push and pull request.
 
 ## Add a language to the highlighter
 
-Blood, Rust, JavaScript, TypeScript, and Python go through the Blood `syntax` package. `syntax.start(lang)` already accepts those names.
+Blood, Rust, JavaScript, TypeScript, Python, C, C++, Kotlin, Swift, SQL, Bash, JSON, YAML, and TOML go through the Blood `syntax` package. `syntax.start(lang)` already accepts those names.
 
-Go is lexed in `highlight.blood`, because the syntax package does not include it. To add another language the package does not know:
+Go, Java, Zig, C#, PHP, Ruby, HTML, CSS, Markdown, and Dockerfile are lexed in `highlight.blood`, because the syntax package does not include them. To add another language the package does not know:
 
 1. Write a line lexer that returns `syntax.Span` values.
 2. Call it from `draw_code_fx`, `draw_code_spotlight`, `draw_line_at`, and `collect_tokens` in `code.blood`, the same way Go is handled.
