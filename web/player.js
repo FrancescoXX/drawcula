@@ -75,6 +75,11 @@ const DEFAULT_STUDIO = {
   res: "720",
   format: "mp4",
   gifFps: 12,
+  keySounds: true,
+  keyStyle: "soft",
+  keyVolume: 42,
+  music: false,
+  musicVolume: 22,
   steps: [
     {
       lang: "rust",
@@ -136,6 +141,11 @@ function cloneStudio(src) {
   pad: Number.isFinite(Number(src.pad)) ? Math.min(40, Math.max(0, Number(src.pad))) : 16,
   bg: src.bg === "solid" || src.bg === "transparent" ? src.bg : "gradient",
   radius: Number.isFinite(Number(src.radius)) ? Math.min(28, Math.max(0, Number(src.radius))) : 18,
+  keySounds: src.keySounds !== false,
+  keyStyle: src.keyStyle === "typewriter" ? "typewriter" : "soft",
+  keyVolume: Number.isFinite(Number(src.keyVolume)) ? Math.min(100, Math.max(0, Number(src.keyVolume))) : 42,
+  music: src.music === true,
+  musicVolume: Number.isFinite(Number(src.musicVolume)) ? Math.min(100, Math.max(0, Number(src.musicVolume))) : 22,
   steps: src.steps.map((step) => ({
       lang: step.lang,
       title: step.title,
@@ -302,9 +312,27 @@ function tick(ts) {
   if (state.timeMs >= state.durationMs) {
     state.playing = false;
     playLabel();
+    stopPreviewAudio();
     return;
   }
   requestAnimationFrame(tick);
+}
+
+function stopPreviewAudio() {
+  if (window.DrawculaAudio) DrawculaAudio.stopPreview();
+}
+
+function startPreviewAudio() {
+  if (state.mode !== "studio" || !window.DrawculaAudio) return;
+  DrawculaAudio.startPreview(state.studio, state.timeMs, state.durationMs);
+}
+
+function soundLabel() {
+  const btn = document.getElementById("sound");
+  if (!btn) return;
+  const muted = !window.DrawculaAudio || DrawculaAudio.isMuted();
+  btn.textContent = muted ? "Sound off" : "Sound on";
+  btn.setAttribute("aria-pressed", muted ? "false" : "true");
 }
 
 function playLabel() {
@@ -318,7 +346,12 @@ function playPause() {
   state.playing = !state.playing;
   state.lastTs = 0;
   playLabel();
-  if (state.playing) requestAnimationFrame(tick);
+  if (state.playing) {
+    startPreviewAudio();
+    requestAnimationFrame(tick);
+  } else {
+    stopPreviewAudio();
+  }
 }
 
 function readName(fn, index) {
@@ -384,6 +417,11 @@ function normalizeStudio(raw) {
     pad: Number.isFinite(Number(raw.pad)) ? Math.min(40, Math.max(0, Number(raw.pad))) : 16,
     bg: raw.bg === "solid" || raw.bg === "transparent" ? raw.bg : "gradient",
     radius: Number.isFinite(Number(raw.radius)) ? Math.min(28, Math.max(0, Number(raw.radius))) : 18,
+    keySounds: raw.keySounds !== false,
+    keyStyle: raw.keyStyle === "typewriter" ? "typewriter" : "soft",
+    keyVolume: Number.isFinite(Number(raw.keyVolume)) ? Math.min(100, Math.max(0, Number(raw.keyVolume))) : 42,
+    music: raw.music === true,
+    musicVolume: Number.isFinite(Number(raw.musicVolume)) ? Math.min(100, Math.max(0, Number(raw.musicVolume))) : 22,
     steps: raw.steps.slice(0, 12).map((step) => ({
       lang: langs.has(step.lang) ? step.lang : "blood",
       title: String(step.title || "snippet").slice(0, 64),
@@ -526,6 +564,7 @@ function replayStudio() {
   state.playing = true;
   state.lastTs = 0;
   playLabel();
+  startPreviewAudio();
   if (!already) requestAnimationFrame(tick);
 }
 
@@ -853,6 +892,11 @@ function fillOptions() {
   document.getElementById("pad").value = String(state.studio.pad);
   document.getElementById("radius").value = String(state.studio.radius);
   document.getElementById("watermark").checked = state.studio.watermark;
+  document.getElementById("key-sounds").checked = state.studio.keySounds;
+  setPressed("#key-style-seg", "data-key-style", state.studio.keyStyle);
+  document.getElementById("key-volume").value = String(state.studio.keyVolume);
+  document.getElementById("music").checked = state.studio.music;
+  document.getElementById("music-volume").value = String(state.studio.musicVolume);
   const empty = state.studio.steps.length === 1 && !state.studio.steps[0].code.trim();
   document.getElementById("empty-hint").hidden = !empty;
 }
@@ -987,7 +1031,15 @@ function renderPresets() {
     btn.type = "button";
     btn.textContent = preset.label;
     btn.addEventListener("click", () => {
+      const audio = {
+        keySounds: state.studio.keySounds,
+        keyStyle: state.studio.keyStyle,
+        keyVolume: state.studio.keyVolume,
+        music: state.studio.music,
+        musicVolume: state.studio.musicVolume,
+      };
       state.studio = cloneStudio(preset.studio);
+      Object.assign(state.studio, audio);
       fillOptions();
       renderSteps();
       studioChanged(false);
@@ -1031,6 +1083,7 @@ function setMode(mode) {
   state.playing = false;
   state.timeMs = 0;
   state.lastTs = 0;
+  stopPreviewAudio();
   document.getElementById("studio-view").hidden = mode !== "studio";
   document.getElementById("examples-view").hidden = mode !== "examples";
   document.querySelector(".hero").hidden = mode !== "studio";
@@ -1042,6 +1095,7 @@ function setMode(mode) {
     state.playing = true;
     playLabel();
     render();
+    startPreviewAudio();
     requestAnimationFrame(tick);
     setStatus("Ready. Space plays or pauses.");
   } else {
@@ -1254,7 +1308,18 @@ async function encodeFrames(config, fps, onFrame) {
 async function exportMp4() {
   const config = await pickAvc();
   const encoded = await encodeFrames(config, 30);
-  return muxMp4(encoded.chunks, encoded.width, encoded.height, 30, encoded.description);
+  let audio = null;
+  if (state.mode === "studio" && window.DrawculaAudio && DrawculaAudio.wantsAudio(state.studio)) {
+    setStatus("Mixing audio…");
+    audio = await DrawculaAudio.soundtrackForExport(state.studio, state.durationMs);
+  }
+  window.__drawculaAudioExport = audio ? {
+    frames: audio.frameCount,
+    priming: audio.priming,
+    sampleRate: audio.sampleRate,
+    keyTimes: DrawculaAudio.keyTimes(state.studio),
+  } : null;
+  return muxMp4(encoded.chunks, encoded.width, encoded.height, 30, encoded.description, audio);
 }
 
 async function exportWebCodecs() {
@@ -1321,6 +1386,7 @@ async function exportVideo(button) {
   if (state.exporting) return;
   state.exporting = true;
   button.disabled = true;
+  stopPreviewAudio();
   setStatus("Exporting…");
   try {
     const choice = exportChoice();
@@ -1357,10 +1423,20 @@ async function exportVideo(button) {
 }
 
 playBtn.addEventListener("click", playPause);
+document.getElementById("sound").addEventListener("click", () => {
+  if (!window.DrawculaAudio) return;
+  const nextMuted = !DrawculaAudio.isMuted();
+  DrawculaAudio.setMuted(nextMuted);
+  soundLabel();
+  if (!nextMuted && state.playing && state.mode === "studio") startPreviewAudio();
+  setStatus(nextMuted ? "Preview muted." : "Preview sound on.");
+});
+soundLabel();
 examplePlay.addEventListener("click", playPause);
 scrub.addEventListener("input", () => {
   state.playing = false;
   playLabel();
+  stopPreviewAudio();
   state.timeMs = (Number(scrub.value) / 1000) * state.durationMs;
   render();
 });
@@ -1479,6 +1555,34 @@ document.getElementById("pad").addEventListener("input", (ev) => {
 document.getElementById("watermark").addEventListener("change", (ev) => {
   state.studio.watermark = ev.target.checked;
   studioChanged(false);
+});
+document.getElementById("key-sounds").addEventListener("change", (ev) => {
+  state.studio.keySounds = ev.target.checked;
+  studioChanged(false);
+  if (state.playing) startPreviewAudio();
+});
+document.getElementById("key-style-seg").addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-key-style]");
+  if (!btn) return;
+  state.studio.keyStyle = btn.getAttribute("data-key-style") === "typewriter" ? "typewriter" : "soft";
+  setPressed("#key-style-seg", "data-key-style", state.studio.keyStyle);
+  studioChanged(false);
+  if (state.playing) startPreviewAudio();
+});
+document.getElementById("key-volume").addEventListener("input", (ev) => {
+  state.studio.keyVolume = Math.min(100, Math.max(0, Number(ev.target.value) || 0));
+  studioChanged(false);
+  if (state.playing) startPreviewAudio();
+});
+document.getElementById("music").addEventListener("change", (ev) => {
+  state.studio.music = ev.target.checked;
+  studioChanged(false);
+  if (state.playing) startPreviewAudio();
+});
+document.getElementById("music-volume").addEventListener("input", (ev) => {
+  state.studio.musicVolume = Math.min(100, Math.max(0, Number(ev.target.value) || 0));
+  studioChanged(false);
+  if (state.playing) startPreviewAudio();
 });
 document.getElementById("copy-link").addEventListener("click", async () => {
   persist();
@@ -1717,6 +1821,8 @@ async function boot() {
   }
 
   setMode("studio");
+  if (window.DrawculaAudio) DrawculaAudio.setMuted(true);
+  soundLabel();
   window.__drawculaReady = true;
 }
 

@@ -375,6 +375,13 @@ progress {
 
 .options label, .options .field { display: grid; gap: var(--space-1); font-size: 13px; color: var(--muted); }
 
+.options label.toggle {
+  display: flex;
+  align-items: center;
+}
+
+.options .seg { justify-self: start; }
+
 .toggle {
   display: flex;
   align-items: center;
@@ -502,6 +509,10 @@ canvas {
   margin-top: var(--space-3);
 }
 
+.preview-col .transport {
+  grid-template-columns: auto auto 1fr auto auto;
+}
+
 #scrub, #example-scrub { width: 100%; accent-color: var(--blood); }
 #clock, #example-clock {
   color: var(--fang);
@@ -550,6 +561,7 @@ footer a { color: var(--fang); }
 @media (max-width: 900px) {
   header, .hero, .studio-grid, .example-grid, .gallery, footer { display: flex; flex-direction: column; align-items: stretch; }
   .transport { grid-template-columns: auto 1fr; }
+  .preview-col .transport { grid-template-columns: auto auto 1fr; }
   .stage.portrait canvas { width: 100%; height: auto; }
   .step-fields, .step .callout-row, .theme-picker { grid-template-columns: 1fr; }
 }
