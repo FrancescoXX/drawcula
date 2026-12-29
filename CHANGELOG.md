@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.0
+
+- Studio preview paints in a Worker, so the page stays responsive while the animation plays.
+- The main thread loads the renderer when an export, a transparent PNG, or a browser without Workers needs it.
+- Preview frames pause when the tab is hidden or the canvas is off screen.
+- The preview paints the first frame, then starts when you press Play or use the page.
+- Existing share links keep working.
+
 ## 0.9.0
 
 - Studio starts with a clearer loading state, keyboard shortcuts, and a shortcuts sheet.

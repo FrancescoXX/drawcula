@@ -121,6 +121,25 @@ const state = {
   height: 720,
 };
 
+const SCENES = [
+  { title: "Hello text", file: "examples/01-hello.blood", name: "hello", group: "basics", duration: 4000 },
+  { title: "Shapes and easing", file: "examples/02-shapes.blood", name: "shapes", group: "basics", duration: 4500 },
+  { title: "Typing code", file: "examples/03-typing.blood", name: "typing", group: "basics", duration: 4500 },
+  { title: "Token morph", file: "examples/04-morph.blood", name: "morph", group: "basics", duration: 5500 },
+  { title: "Camera spotlight", file: "examples/05-camera.blood", name: "camera", group: "basics", duration: 5500 },
+  { title: "Groups and arrows", file: "examples/06-groups.blood", name: "groups", group: "basics", duration: 4500 },
+  { title: "Blood to WASM", file: "examples/07-wasm.blood", name: "wasm", group: "showcase", duration: 5500 },
+  { title: "Title card", file: "examples/08-title.blood", name: "title", group: "showcase", duration: 4000 },
+];
+
+const preview = {
+  worker: null,
+  ready: false,
+  failed: false,
+  onScreen: true,
+  frameWait: null,
+};
+
 function cloneStudio(src) {
   return {
     theme: src.theme,
@@ -256,8 +275,145 @@ function syncStudio() {
   ensureBuffer(e.drawcula_studio_width(state.handle), e.drawcula_studio_height(state.handle));
 }
 
+function previewActive() {
+  return preview.ready && !preview.failed && !state.exporting;
+}
+
+function postPreview(message) {
+  if (!preview.worker || preview.failed) return;
+  preview.worker.postMessage(message);
+}
+
+function syncPreview() {
+  if (!previewActive()) return;
+  if (state.mode === "studio") {
+    postPreview({ type: "studio", studio: state.studio, timeMs: state.timeMs, playing: state.playing });
+  } else {
+    postPreview({ type: "scene", scene: state.scene, timeMs: state.timeMs, playing: state.playing });
+  }
+}
+
+function applyPreviewFrame(msg) {
+  if (state.exporting) return;
+  const canvas = activeCanvas();
+  const ctx = activeCtx();
+  if (canvas.width !== msg.width || canvas.height !== msg.height) {
+    canvas.width = msg.width;
+    canvas.height = msg.height;
+  }
+  state.width = msg.width;
+  state.height = msg.height;
+  const stage = document.getElementById("studio-stage");
+  if (stage) {
+    stage.classList.toggle("portrait", state.mode === "studio" && msg.height > msg.width);
+    stage.classList.toggle("square", state.mode === "studio" && msg.height === msg.width);
+  }
+  ctx.drawImage(msg.bitmap, 0, 0);
+  msg.bitmap.close();
+  state.timeMs = msg.timeMs;
+  state.durationMs = msg.durationMs;
+  const dur = state.durationMs || 1;
+  const bar = state.mode === "studio" ? scrub : exampleScrub;
+  const label = state.mode === "studio" ? clock : exampleClock;
+  const nextBar = String(Math.round((state.timeMs / dur) * 1000));
+  if (bar.value !== nextBar) bar.value = nextBar;
+  const nextClock = `${formatTime(state.timeMs)} / ${formatTime(state.durationMs)}`;
+  if (label.textContent !== nextClock) label.textContent = nextClock;
+  if (preview.frameWait) {
+    const done = preview.frameWait;
+    preview.frameWait = null;
+    done();
+  }
+}
+
+function waitPreviewFrame() {
+  if (!previewActive()) return Promise.resolve();
+  return new Promise((resolve) => {
+    preview.frameWait = resolve;
+    setTimeout(resolve, 8000);
+  });
+}
+
+function previewIsVisible() {
+  return !document.hidden && preview.onScreen;
+}
+
+function updatePreviewVisibility() {
+  if (!preview.worker || preview.failed) return;
+  const visible = previewIsVisible();
+  postPreview({ type: "visible", visible });
+  if (!visible) {
+    postPreview({ type: "halt" });
+    stopPreviewAudio();
+    return;
+  }
+  if (state.playing && previewActive() && !state.exporting) {
+    postPreview({ type: "play" });
+    startPreviewAudio();
+  }
+}
+
+function startPreviewWorker() {
+  return new Promise((resolve, reject) => {
+    if (typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined") {
+      reject(new Error("preview worker unavailable"));
+      return;
+    }
+    const worker = new Worker("preview-worker.js");
+    preview.worker = worker;
+    const timer = setTimeout(() => reject(new Error("preview worker timed out")), 20000);
+    worker.onmessage = (ev) => {
+      const msg = ev.data || {};
+      if (msg.type === "ready") {
+        preview.ready = true;
+        clearTimeout(timer);
+        resolve();
+        return;
+      }
+      if (msg.type === "frame") {
+        applyPreviewFrame(msg);
+        return;
+      }
+      if (msg.type === "ended") {
+        state.playing = false;
+        state.timeMs = msg.timeMs;
+        state.durationMs = msg.durationMs;
+        playLabel();
+        stopPreviewAudio();
+        return;
+      }
+      if (msg.type === "error") {
+        preview.failed = true;
+        clearTimeout(timer);
+        if (!preview.ready) reject(new Error(msg.message || "preview worker failed"));
+        else {
+          ensureMainWasm().then(() => {
+            if (state.mode === "studio") syncStudio();
+            renderMain();
+            if (state.playing) requestAnimationFrame(tick);
+          }).catch(showBootError);
+        }
+      }
+    };
+    worker.onerror = (ev) => {
+      preview.failed = true;
+      clearTimeout(timer);
+      reject(new Error(ev.message || "preview worker failed"));
+    };
+  });
+}
+
 function render() {
+  if (previewActive()) {
+    syncPreview();
+    return;
+  }
+  renderMain();
+}
+
+function renderMain() {
   const e = state.wasm;
+  if (!e) return;
   const canvas = activeCanvas();
   const ctx = activeCtx();
   if (state.mode === "studio") {
@@ -350,15 +506,22 @@ function playLabel() {
 
 function playPause() {
   if (state.exporting) return;
+  if (autoplayArmed) {
+    cancelAutoplay();
+    startPreviewPlayback();
+    return;
+  }
   if (state.timeMs >= state.durationMs) state.timeMs = 0;
   state.playing = !state.playing;
   state.lastTs = 0;
   playLabel();
   if (state.playing) {
     startPreviewAudio();
-    requestAnimationFrame(tick);
+    if (previewActive()) postPreview({ type: "play" });
+    else requestAnimationFrame(tick);
   } else {
     stopPreviewAudio();
+    if (previewActive()) postPreview({ type: "pause" });
   }
 }
 
@@ -573,6 +736,10 @@ function replayStudio() {
   state.lastTs = 0;
   playLabel();
   startPreviewAudio();
+  if (previewActive()) {
+    syncPreview();
+    return;
+  }
   if (!already) requestAnimationFrame(tick);
 }
 
@@ -690,7 +857,18 @@ function syncGutter(card, step) {
 
 function renderSteps() {
   stepsEl.innerHTML = "";
-  state.studio.steps.forEach((step, index) => {
+  state.studio.steps.forEach((step, index) => appendStepCard(step, index));
+}
+
+async function renderStepsProgressive() {
+  stepsEl.innerHTML = "";
+  for (let index = 0; index < state.studio.steps.length; index++) {
+    appendStepCard(state.studio.steps[index], index);
+    await yieldToMain();
+  }
+}
+
+function appendStepCard(step, index) {
     const card = document.createElement("div");
     card.className = "step";
     const options = LANGS.map(([id, label]) => `<option value="${id}" ${step.lang === id ? "selected" : ""}>${label}</option>`).join("");
@@ -768,7 +946,7 @@ function renderSteps() {
         ev.preventDefault();
         renderSteps();
         studioChanged(false);
-        syncStudio();
+        if (state.wasm) syncStudio();
         replayStudio();
         render();
         setStatus("Diff loaded. The preview animates from before to after.");
@@ -819,7 +997,6 @@ function renderSteps() {
       studioChanged(true);
     });
     stepsEl.appendChild(card);
-  });
 }
 
 function moveStep(index, dir) {
@@ -842,10 +1019,12 @@ function studioChanged(rebuild) {
   refreshEmbedPanel();
   clearTimeout(syncTimer);
   syncTimer = setTimeout(() => {
-    if (state.mode !== "studio" || !state.wasm) return;
+    if (state.mode !== "studio") return;
     const keep = state.timeMs;
-    syncStudio();
-    state.timeMs = Math.min(keep, state.durationMs);
+    if (state.wasm) {
+      syncStudio();
+      state.timeMs = Math.min(keep, state.durationMs);
+    }
     render();
   }, 80);
 }
@@ -856,26 +1035,28 @@ function setPressed(root, attr, value) {
   }
 }
 
+function appendThemeButton(root, theme) {
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "theme-thumb";
+  btn.dataset.theme = theme.id;
+  btn.setAttribute("role", "radio");
+  btn.setAttribute("aria-checked", theme.id === state.studio.theme ? "true" : "false");
+  btn.innerHTML = `<span class="thumb-stage" style="background:${theme.bg}"><span class="thumb-card" style="background:${theme.panel};color:${theme.ink}"><span style="color:${theme.kw}">fn</span> hi</span></span><span class="name">${theme.label}</span>`;
+  btn.addEventListener("click", () => {
+    state.studio.theme = theme.id;
+    document.getElementById("theme").value = theme.id;
+    renderThemePicker();
+    studioChanged(false);
+  });
+  root.appendChild(btn);
+}
+
 function renderThemePicker() {
   const root = document.getElementById("theme-picker");
   if (!root) return;
   root.innerHTML = "";
-  for (const theme of THEMES) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "theme-thumb";
-    btn.dataset.theme = theme.id;
-    btn.setAttribute("role", "radio");
-    btn.setAttribute("aria-checked", theme.id === state.studio.theme ? "true" : "false");
-    btn.innerHTML = `<span class="thumb-stage" style="background:${theme.bg}"><span class="thumb-card" style="background:${theme.panel};color:${theme.ink}"><span style="color:${theme.kw}">fn</span> hi</span></span><span class="name">${theme.label}</span>`;
-    btn.addEventListener("click", () => {
-      state.studio.theme = theme.id;
-      document.getElementById("theme").value = theme.id;
-      renderThemePicker();
-      studioChanged(false);
-    });
-    root.appendChild(btn);
-  }
+  for (const theme of THEMES) appendThemeButton(root, theme);
 }
 
 function syncAudioControls() {
@@ -886,9 +1067,26 @@ function syncAudioControls() {
   document.getElementById("music-volume").disabled = !music;
 }
 
+async function fillOptionsProgressive() {
+  document.getElementById("theme").value = state.studio.theme;
+  const root = document.getElementById("theme-picker");
+  if (root) {
+    root.innerHTML = "";
+    for (const theme of THEMES) {
+      appendThemeButton(root, theme);
+      await yieldToMain();
+    }
+  }
+  fillOptionFields();
+}
+
 function fillOptions() {
   document.getElementById("theme").value = state.studio.theme;
   renderThemePicker();
+  fillOptionFields();
+}
+
+function fillOptionFields() {
   setPressed("#bg-seg", "data-bg", state.studio.bg);
   setPressed("#chrome-seg", "data-chrome", state.studio.chrome);
   setPressed("#aspect-seg", "data-aspect", state.studio.aspect);
@@ -1095,7 +1293,7 @@ function renderPresets() {
 }
 
 async function showSource(scene) {
-  const file = readName(state.wasm.drawcula_scene_file, scene);
+  const file = (SCENES[scene] && SCENES[scene].file) || "";
   sourceFile.textContent = file;
   try {
     const response = await fetch(file);
@@ -1109,7 +1307,7 @@ async function showSource(scene) {
 
 function setScene(index) {
   state.scene = index;
-  state.durationMs = state.wasm.drawcula_duration_ms(index);
+  state.durationMs = (SCENES[index] && SCENES[index].duration) || 0;
   state.timeMs = 0;
   state.playing = !state.exporting && !prefersReducedMotion();
   state.lastTs = 0;
@@ -1119,10 +1317,44 @@ function setScene(index) {
   }
   showSource(index);
   render();
-  if (state.playing) requestAnimationFrame(tick);
+  if (state.playing && !previewActive()) requestAnimationFrame(tick);
 }
 
-function setMode(mode) {
+let autoplayArmed = false;
+
+function cancelAutoplay() {
+  autoplayArmed = false;
+}
+
+function startPreviewPlayback() {
+  if (state.exporting || state.playing || prefersReducedMotion()) return;
+  if (!previewIsVisible()) return;
+  state.playing = true;
+  state.lastTs = 0;
+  playLabel();
+  startPreviewAudio();
+  if (previewActive()) postPreview({ type: "play" });
+  else requestAnimationFrame(tick);
+}
+
+function armAutoplay() {
+  if (prefersReducedMotion() || autoplayArmed) return;
+  autoplayArmed = true;
+  const go = (ev) => {
+    if (!autoplayArmed) return;
+    const target = ev && ev.target;
+    if (target && target.closest && target.closest("#play, #example-play")) return;
+    autoplayArmed = false;
+    window.removeEventListener("pointerdown", go);
+    window.removeEventListener("keydown", go);
+    startPreviewPlayback();
+  };
+  window.addEventListener("pointerdown", go, { once: true });
+  window.addEventListener("keydown", go, { once: true });
+}
+
+function setMode(mode, options) {
+  const autoplay = !options || options.autoplay !== false;
   state.mode = mode;
   state.playing = false;
   state.timeMs = 0;
@@ -1135,15 +1367,15 @@ function setMode(mode) {
   document.getElementById("tab-studio").setAttribute("aria-selected", mode === "studio" ? "true" : "false");
   document.getElementById("tab-examples").setAttribute("aria-selected", mode === "examples" ? "true" : "false");
   if (mode === "studio") {
-    syncStudio();
-    state.playing = !prefersReducedMotion();
+    if (state.wasm) syncStudio();
+    state.playing = autoplay && !prefersReducedMotion();
     playLabel();
     render();
     if (state.playing) {
       startPreviewAudio();
-      requestAnimationFrame(tick);
+      if (!previewActive()) requestAnimationFrame(tick);
     }
-    setStatus(prefersReducedMotion() ? "Ready. Press Play. ? lists shortcuts." : "Ready. Paste code, then Export. ? lists shortcuts.");
+    setStatus("Ready. Press Play to watch the preview. ? lists shortcuts.");
   } else {
     setScene(state.scene);
     renderProjects();
@@ -1467,13 +1699,27 @@ async function exportMediaRecorder() {
   return new Blob(parts, { type: "video/webm" });
 }
 
+async function ensureMainWasm() {
+  if (state.wasm) return;
+  const { instance } = await loadWasm();
+  const e = instance.exports;
+  if (e.__wasm_call_ctors) e.__wasm_call_ctors();
+  state.wasm = e;
+  state.handle = e.drawcula_init();
+  state.ptrName = e.blood_alloc(96, 16) >>> 0;
+  if (!state.ptrName) throw new Error("could not allocate name memory");
+}
+
 async function exportVideo(button) {
   if (state.exporting) return;
   state.exporting = true;
   button.disabled = true;
   stopPreviewAudio();
+  postPreview({ type: "halt" });
   setStatus("Exporting…");
   try {
+    await ensureMainWasm();
+    if (state.mode === "studio") syncStudio();
     const choice = exportChoice();
     let blob;
     let how = choice.format;
@@ -1490,7 +1736,7 @@ async function exportVideo(button) {
       setStatus(`WebCodecs unavailable (${err.message}). Falling back to WebM…`);
       blob = await exportMediaRecorder();
     }
-    const base = state.mode === "studio" ? "drawcula-studio" : `drawcula-${readName(state.wasm.drawcula_scene_name, state.scene)}`;
+    const base = state.mode === "studio" ? "drawcula-studio" : `drawcula-${(SCENES[state.scene] && SCENES[state.scene].name) || "scene"}`;
     const name = `${base}.${ext}`;
     downloadBlob(blob, name);
     progressEl().hidden = true;
@@ -1528,13 +1774,15 @@ scrub.addEventListener("input", () => {
   playLabel();
   stopPreviewAudio();
   state.timeMs = (Number(scrub.value) / 1000) * state.durationMs;
-  render();
+  if (previewActive()) postPreview({ type: "seek", timeMs: state.timeMs });
+  else render();
 });
 exampleScrub.addEventListener("input", () => {
   state.playing = false;
   playLabel();
   state.timeMs = (Number(exampleScrub.value) / 1000) * state.durationMs;
-  render();
+  if (previewActive()) postPreview({ type: "seek", timeMs: state.timeMs });
+  else render();
 });
 exportBtn.addEventListener("click", () => exportVideo(exportBtn));
 exampleExport.addEventListener("click", () => exportVideo(exampleExport));
@@ -1760,7 +2008,7 @@ document.getElementById("import-file").addEventListener("change", async (ev) => 
     fillOptions();
     renderSteps();
     studioChanged(false);
-    syncStudio();
+    if (state.wasm) syncStudio();
     state.timeMs = 0;
     render();
     refreshEmbedPanel();
@@ -1789,7 +2037,14 @@ function snapshotBlob() {
 
 document.getElementById("png").addEventListener("click", async () => {
   try {
-    render();
+    if (state.mode === "studio" && state.studio.bg === "transparent") {
+      await ensureMainWasm();
+      syncStudio();
+      renderMain();
+    } else {
+      render();
+      await waitPreviewFrame();
+    }
     downloadBlob(await snapshotBlob(), "drawcula-frame.png");
     setStatus("Saved drawcula-frame.png");
   } catch (err) {
@@ -1798,7 +2053,14 @@ document.getElementById("png").addEventListener("click", async () => {
 });
 document.getElementById("copy-image").addEventListener("click", async () => {
   try {
-    render();
+    if (state.mode === "studio" && state.studio.bg === "transparent") {
+      await ensureMainWasm();
+      syncStudio();
+      renderMain();
+    } else {
+      render();
+      await waitPreviewFrame();
+    }
     const blob = await snapshotBlob();
     await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
     setStatus("Frame copied.");
@@ -1815,7 +2077,7 @@ for (const btn of document.querySelectorAll("[data-social]")) {
     state.studio.format = "mp4";
     fillOptions();
     persist();
-    syncStudio();
+    if (state.wasm) syncStudio();
     render();
     exportVideo(exportBtn);
   });
@@ -1830,7 +2092,7 @@ window.addEventListener("paste", (ev) => {
   if (looksLikeUnifiedDiff(text) && applyUnifiedDiff(text)) {
     renderSteps();
     studioChanged(false);
-    syncStudio();
+    if (state.wasm) syncStudio();
     replayStudio();
     render();
     setStatus("Diff loaded. The preview animates from before to after.");
@@ -1850,7 +2112,7 @@ window.addEventListener("paste", (ev) => {
   }
   renderSteps();
   studioChanged(false);
-  syncStudio();
+  if (state.wasm) syncStudio();
   replayStudio();
   render();
   setStatus("Pasted. The preview is playing.");
@@ -1913,7 +2175,8 @@ function scrubBy(dir) {
   stopPreviewAudio();
   const delta = Math.max(120, Math.round(state.durationMs / 40));
   state.timeMs = Math.min(state.durationMs, Math.max(0, state.timeMs + dir * delta));
-  render();
+  if (previewActive()) postPreview({ type: "seek", timeMs: state.timeMs });
+  else render();
 }
 
 function stepBy(dir) {
@@ -1928,7 +2191,8 @@ function stepBy(dir) {
   } else {
     state.timeMs = dir > 0 ? state.durationMs : 0;
   }
-  render();
+  if (previewActive()) postPreview({ type: "seek", timeMs: state.timeMs });
+  else render();
 }
 
 function setReadyControls(ready) {
@@ -1993,46 +2257,73 @@ async function renderProjects() {
   }
 }
 
-async function boot() {
-  setReadyControls(false);
-  state.studio = loadStudio();
-  fillOptions();
-  renderPresets();
-  renderSteps();
-
-  const { instance } = await loadWasm();
-  const e = instance.exports;
-  if (e.__wasm_call_ctors) e.__wasm_call_ctors();
-  state.wasm = e;
-  state.handle = e.drawcula_init();
-  state.ptrName = e.blood_alloc(96, 16) >>> 0;
-  if (!state.ptrName) throw new Error("could not allocate name memory");
-
-  persist();
-
-  const count = e.drawcula_scene_count();
+function buildSceneButtons() {
   document.getElementById("basics").innerHTML = "";
   document.getElementById("showcase").innerHTML = "";
-  for (let i = 0; i < count; i++) {
+  SCENES.forEach((scene, i) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.dataset.scene = String(i);
-    btn.textContent = readName(e.drawcula_scene_title, i);
+    btn.textContent = scene.title;
     btn.addEventListener("click", () => setScene(i));
-    const group = e.drawcula_scene_group(i) === 1 ? "showcase" : "basics";
-    document.getElementById(group).appendChild(btn);
+    document.getElementById(scene.group).appendChild(btn);
+  });
+}
+
+function watchPreviewVisibility() {
+  if (!("IntersectionObserver" in window)) return;
+  const observer = new IntersectionObserver((entries) => {
+    const canvas = activeCanvas();
+    const hit = entries.find((entry) => entry.target === canvas);
+    if (!hit) return;
+    preview.onScreen = hit.isIntersecting;
+    updatePreviewVisibility();
+  }, { threshold: 0.05 });
+  observer.observe(studioCanvas);
+  observer.observe(exampleCanvas);
+}
+
+function yieldToMain() {
+  return new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+async function boot() {
+  await yieldToMain();
+  setReadyControls(false);
+  window.__drawculaReady = false;
+  if (preview.worker) {
+    preview.worker.terminate();
+    preview.worker = null;
+    preview.ready = false;
+    preview.failed = false;
   }
-  setMode("studio");
-  if (prefersReducedMotion()) {
-    state.playing = false;
-    playLabel();
-    stopPreviewAudio();
-    render();
+  state.studio = loadStudio();
+  await fillOptionsProgressive();
+  await yieldToMain();
+  renderPresets();
+  await yieldToMain();
+  await renderStepsProgressive();
+  await yieldToMain();
+  buildSceneButtons();
+  watchPreviewVisibility();
+
+  try {
+    await startPreviewWorker();
+  } catch (err) {
+    preview.failed = true;
+    preview.ready = false;
+    await ensureMainWasm();
   }
+
+  await yieldToMain();
+  setMode("studio", { autoplay: false });
+  if (previewActive()) await waitPreviewFrame();
+  persist();
   soundLabel();
   setReadyControls(true);
   document.getElementById("retry").hidden = true;
   window.__drawculaReady = true;
+  armAutoplay();
 }
 
 document.getElementById("shortcuts-open").addEventListener("click", openShortcuts);
@@ -2050,6 +2341,10 @@ document.getElementById("retry").addEventListener("click", () => {
 });
 
 document.addEventListener("visibilitychange", () => {
+  if (preview.worker && !preview.failed) {
+    updatePreviewVisibility();
+    return;
+  }
   if (document.hidden) {
     state.lastTs = 0;
     stopPreviewAudio();

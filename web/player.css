@@ -152,6 +152,7 @@ h2 { margin: 0; font-size: 15px; font-weight: 650; }
   flex-wrap: wrap;
   gap: var(--space-2);
   margin-bottom: var(--space-3);
+  min-height: 36px;
 }
 
 .brand p, .hint, #status, #example-status, footer, #source-file {
@@ -622,6 +623,7 @@ footer a { color: var(--fang); }
   header, .hero, .example-grid, .gallery, footer { display: flex; flex-direction: column; align-items: stretch; }
   .studio-grid { display: flex; flex-direction: column; }
   .preview-col { order: -1; }
+  .presets { min-height: 173px; }
   .header-actions { justify-content: flex-start; }
   h1 { font-size: 32px; }
   .transport { grid-template-columns: auto 1fr; }
