@@ -58,6 +58,8 @@ Studio keeps the Blood renderer and sends your snippets to it as runtime text.
 - Export: MP4 (H.264) for X, YouTube, and LinkedIn, WebM as a fallback, and a GIF for READMEs
 - One-click social presets: X / LinkedIn 16:9, Shorts / Reels / TikTok 9:16, and Square 1:1, all 1080p MP4
 - PNG snapshot and Copy image, plus a share link that reopens the same animation
+- Embed snippets for a web component and an iframe, plus Download JSON and Import JSON
+- Docs page with embed examples and a live player: https://francescoxx.github.io/drawcula/docs.html
 - Optional Made with Drawcula watermark, on by default
 - Resolution: 720p or 1080p, in 16:9, 9:16, or 1:1
 
@@ -100,6 +102,12 @@ pub fn paint_hello(engine: Engine, mut px: [u8], t: f32) {
 ```
 
 If you only want a video of code, stay in Studio and skip this section.
+
+## What v0.6 does
+
+- Embeddable `<drawcula-player>` web component and an iframe URL
+- Studio Embed button, plus Download JSON and Import JSON
+- Docs page with embed examples and a live player
 
 ## What v0.5 does
 
@@ -146,7 +154,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup on WSL, Linux, and macOS, and 
 
 ## Roadmap
 
-**0.6** — audio cues, a CLI that renders frames without the player, and a timeline editor for Studio.
+**0.7** — audio cues, a CLI that renders frames without the player, and a timeline editor for Studio.
 
 ## License
 

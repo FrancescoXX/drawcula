@@ -791,6 +791,7 @@ function studioChanged(rebuild) {
   const hint = document.getElementById("empty-hint");
   if (hint) hint.hidden = !empty;
   persist();
+  refreshEmbedPanel();
   clearTimeout(syncTimer);
   syncTimer = setTimeout(() => {
     if (state.mode !== "studio" || !state.wasm) return;
@@ -1486,6 +1487,90 @@ document.getElementById("copy-link").addEventListener("click", async () => {
     setStatus("Share link copied. It reopens this animation.");
   } catch (err) {
     setStatus("Clipboard is blocked. Copy the address bar to share this animation.", true);
+  }
+});
+
+function siteRoot() {
+  return new URL(".", location.href).href;
+}
+
+function embedSnippets() {
+  persist();
+  const root = siteRoot();
+  const share = location.href;
+  const hash = location.hash.startsWith("#s=") ? location.hash : "";
+  return {
+    script: `<script type="module" src="${root}embed.js"><\/script>\n<drawcula-player src="${share}"><\/drawcula-player>`,
+    iframe: `<iframe src="${root}embed.html${hash}" title="Drawcula animation" loading="lazy" style="width:100%;aspect-ratio:16/9;border:0"><\/iframe>`,
+  };
+}
+
+document.getElementById("embed").addEventListener("click", () => {
+  const panel = document.getElementById("embed-panel");
+  const snippets = embedSnippets();
+  document.getElementById("embed-script").value = snippets.script;
+  document.getElementById("embed-iframe").value = snippets.iframe;
+  panel.hidden = !panel.hidden;
+  setStatus(panel.hidden ? "Embed snippets hidden." : "Embed snippets ready. Copy one into a blog or docs page.");
+});
+
+async function copyField(id, ok) {
+  try {
+    await navigator.clipboard.writeText(document.getElementById(id).value);
+    setStatus(ok);
+  } catch (err) {
+    setStatus("Clipboard is blocked. Copy the snippet from the box.", true);
+  }
+}
+
+function refreshEmbedPanel() {
+  const panel = document.getElementById("embed-panel");
+  if (!panel || panel.hidden) return;
+  const snippets = embedSnippets();
+  document.getElementById("embed-script").value = snippets.script;
+  document.getElementById("embed-iframe").value = snippets.iframe;
+}
+
+document.getElementById("copy-embed-script").addEventListener("click", () => {
+  refreshEmbedPanel();
+  copyField("embed-script", "Web component snippet copied.");
+});
+document.getElementById("copy-embed-iframe").addEventListener("click", () => {
+  refreshEmbedPanel();
+  copyField("embed-iframe", "Iframe snippet copied.");
+});
+
+document.getElementById("download-json").addEventListener("click", () => {
+  persist();
+  const blob = new Blob([JSON.stringify(state.studio, null, 2)], { type: "application/json" });
+  downloadBlob(blob, "drawcula-project.json");
+  setStatus("Saved drawcula-project.json");
+});
+
+document.getElementById("import-json").addEventListener("click", () => {
+  document.getElementById("import-file").click();
+});
+
+document.getElementById("import-file").addEventListener("change", async (ev) => {
+  const file = ev.target.files && ev.target.files[0];
+  ev.target.value = "";
+  if (!file) return;
+  try {
+    const raw = JSON.parse(await file.text());
+    if (!raw || !Array.isArray(raw.steps) || raw.steps.length === 0) {
+      throw new Error("JSON needs a steps array.");
+    }
+    state.studio = normalizeStudio(raw);
+    fillOptions();
+    renderSteps();
+    studioChanged(false);
+    syncStudio();
+    state.timeMs = 0;
+    render();
+    refreshEmbedPanel();
+    setStatus("Project JSON imported.");
+  } catch (err) {
+    setStatus(`Could not import JSON: ${err.message}`, true);
   }
 });
 

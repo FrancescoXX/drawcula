@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.0
+
+- Embeddable `drawcula-player` web component that lazy-loads the renderer, plays when visible, and respects reduced motion.
+- Iframe embed URL for hosts that only allow frames.
+- Studio Embed button with copy-paste snippets, plus Download JSON and Import JSON.
+- Docs page with embed examples and a live player.
+- Existing share links keep working.
+
 ## 0.5.0
 
 - Theme picker with live thumbnails: Vampire, Nosferatu, Midnight, Crypt, Candlelight, Parchment, Monokai, GitHub dark, and GitHub light.

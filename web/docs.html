@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Drawcula docs — Embed a player</title>
+  <meta name="description" content="Embed a Drawcula animation in a blog, docs site, or README page.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/GrenzeGotisch.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="fonts/SourceSans3.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="stylesheet" href="player.css">
+  <script type="module" src="embed.js"></script>
+  <style>
+    .docs { max-width: 760px; }
+    .docs h1 { font-size: 36px; margin: 0 0 8px; }
+    .docs h2 { font-size: 22px; margin: 28px 0 8px; font-family: "Grenze Gotisch", "Times New Roman", serif; }
+    .docs p, .docs li { color: var(--cream); text-wrap: pretty; }
+    .docs pre {
+      margin: 8px 0 16px;
+      padding: 12px;
+      overflow: auto;
+      background: #0e0a0c;
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      white-space: pre-wrap;
+    }
+    .docs a { color: var(--fang); }
+    .live { margin: 16px 0 8px; }
+  </style>
+</head>
+<body>
+  <div class="shell docs">
+    <header>
+      <div class="brand">
+        <img class="mark" src="favicon.svg" alt="" width="32" height="32">
+        <div>
+          <p class="wordmark">Drawcula</p>
+          <p>Embed docs</p>
+        </div>
+      </div>
+      <div class="header-actions">
+        <a class="demo" href="./">Studio</a>
+        <a class="github" href="https://github.com/FrancescoXX/drawcula" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </div>
+    </header>
+
+    <h1>Embed a Drawcula animation</h1>
+    <p>Written in <span class="blood-word">Blood</span>. Copy a share link from Studio, then drop the player into a blog, docs site, or README page.</p>
+
+    <h2>Live embed</h2>
+    <p>This player loads the renderer when it scrolls into view. If the browser asks for reduced motion, the player waits until you press Play.</p>
+    <div class="live">
+      <drawcula-player id="live-embed">
+        <script type="application/json">
+        {
+          "theme": "nosferatu",
+          "aspect": "16:9",
+          "stepSec": 3.2,
+          "typeFirst": true,
+          "glow": true,
+          "drip": true,
+          "embers": false,
+          "steps": [
+            { "lang": "blood", "title": "hello.blood", "code": "pub fn main() {\n    print(\"hello\")\n}\n" },
+            { "lang": "python", "title": "hello.py", "code": "print(\"hello\")\n" }
+          ]
+        }
+        </script>
+      </drawcula-player>
+    </div>
+
+    <h2>Web component</h2>
+    <p>Load the module once, then point the tag at a share link or a JSON file.</p>
+    <pre>&lt;script type="module" src="https://francescoxx.github.io/drawcula/embed.js"&gt;&lt;/script&gt;
+&lt;drawcula-player src="https://francescoxx.github.io/drawcula/#s=SHARE"&gt;&lt;/drawcula-player&gt;</pre>
+
+    <h2>Iframe</h2>
+    <p>Use the iframe URL when the host only allows embeds, including many README renderers on the web.</p>
+    <pre>&lt;iframe
+  src="https://francescoxx.github.io/drawcula/embed.html#s=SHARE"
+  title="Drawcula animation"
+  loading="lazy"
+  style="width:100%;aspect-ratio:16/9;border:0"&gt;&lt;/iframe&gt;</pre>
+
+    <h2>JSON in git</h2>
+    <p>Studio can download the current animation as JSON and import that file later. Keep the file in the repo and point the player at it.</p>
+    <pre>&lt;drawcula-player src="./hello-embed.json"&gt;&lt;/drawcula-player&gt;</pre>
+    <p>A sample project is at <a href="hello-embed.json">hello-embed.json</a>.</p>
+
+    <h2>Hosts</h2>
+    <ul>
+      <li>dev.to and Hashnode: paste the iframe snippet into the post.</li>
+      <li>Astro and Docusaurus: import the module in a page, or use the iframe.</li>
+      <li>GitHub READMEs do not run scripts. Link to the share URL, or embed the iframe on the docs site that publishes the README.</li>
+    </ul>
+
+    <footer>
+      <span>Drawcula · vampire logo by Twemoji</span>
+      <span class="footer-links">
+        <span>Created by <a class="credit" href="https://x.com/FrancescoCiull4" target="_blank" rel="noopener noreferrer">Francesco Ciulla</a></span>
+        <a href="https://github.com/FrancescoXX/drawcula" target="_blank" rel="noopener noreferrer">github.com/FrancescoXX/drawcula</a>
+      </span>
+    </footer>
+  </div>
+</body>
+</html>
