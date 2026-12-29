@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Drawcula docs — Embed a player</title>
-  <meta name="description" content="Embed a Drawcula animation in a blog, docs site, or README page.">
+  <title>Drawcula docs — Embed a player and render from the CLI</title>
+  <meta name="description" content="Embed a Drawcula animation, or render one from a project JSON with the drawcula command.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preload" href="fonts/GrenzeGotisch.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="preload" href="fonts/SourceSans3.ttf" as="font" type="font/ttf" crossorigin>
@@ -48,7 +48,7 @@
     </header>
 
     <h1>Embed a Drawcula animation</h1>
-    <p>Written in <span class="blood-word">Blood</span>. Copy a share link from Studio, then drop the player into a blog, docs site, or README page.</p>
+    <p>Written in <span class="blood-word">Blood</span>. Copy a share link from Studio, then drop the player into a blog, docs site, or README page. The same project JSON can be rendered from the command line.</p>
 
     <h2>Live embed</h2>
     <p>This player loads the renderer when it scrolls into view. If the browser asks for reduced motion, the player waits until you press Play. Embeds stay silent. Studio MP4 exports can include keystroke sounds and an ambient bed.</p>
@@ -89,6 +89,13 @@
     <p>Studio can download the current animation as JSON and import that file later. Keep the file in the repo and point the player at it.</p>
     <pre>&lt;drawcula-player src="./hello-embed.json"&gt;&lt;/drawcula-player&gt;</pre>
     <p>A sample project is at <a href="hello-embed.json">hello-embed.json</a>.</p>
+
+    <h2>CLI</h2>
+    <p>The <code>drawcula</code> command renders an MP4, GIF, or PNG from a project JSON or a share link. It uses the same Blood renderer as Studio.</p>
+    <pre>blood build --target wasm32-unknown-unknown --emit cdylib -o web/drawcula.wasm
+npm ci
+node cli/drawcula.js project.json -o out.mp4 --preset 16:9 --theme vampire --audio on</pre>
+    <p>Use <code>--preset 9:16</code> or <code>--preset 1:1</code> for a tall or square frame. <code>--audio off</code> writes a silent MP4. GIF and PNG stay silent. An example workflow is in the repository at <code>docs/render.yml</code>.</p>
 
     <h2>Hosts</h2>
     <ul>

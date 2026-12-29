@@ -1,0 +1,21 @@
+{
+  "theme": "vampire",
+  "aspect": "16:9",
+  "stepSec": 1.5,
+  "typeFirst": true,
+  "glow": false,
+  "drip": false,
+  "embers": false,
+  "res": "720",
+  "keySounds": true,
+  "keyStyle": "soft",
+  "keyVolume": 50,
+  "music": false,
+  "steps": [
+    {
+      "lang": "python",
+      "title": "hi.py",
+      "code": "print(1)\n"
+    }
+  ]
+}

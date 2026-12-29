@@ -103,6 +103,24 @@ pub fn paint_hello(engine: Engine, mut px: [u8], t: f32) {
 
 If you only want a video of code, stay in Studio and skip this section.
 
+## What v0.8 does
+
+- A `drawcula` command renders MP4, GIF, or PNG from a project JSON or share link, without opening Studio
+- Flags for preset, theme, output path, and audio on or off
+- An example GitHub Action in `docs/render.yml` renders a video from a JSON file in a repo
+
+## CLI
+
+Build the renderer once, install the CLI dependencies, and render a project:
+
+```sh
+blood build --target wasm32-unknown-unknown --emit cdylib -o web/drawcula.wasm
+npm ci
+node cli/drawcula.js cli/sample.json -o out.mp4 --preset 16:9 --theme vampire --audio on
+```
+
+The same command accepts a share link. The output extension chooses MP4, GIF, or PNG. `--audio off` writes a silent MP4. GIF and PNG stay silent. Chrome or Chromium must be installed, or set `CHROME_PATH`.
+
 ## What v0.7 does
 
 - Keystroke sounds synced to the first snippet, with Soft and Typewriter styles
@@ -161,7 +179,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup on WSL, Linux, and macOS, and 
 
 ## Roadmap
 
-**0.8** — a CLI that renders frames without the player, and a timeline editor for Studio.
+**0.9** — a timeline editor for Studio.
 
 ## License
 
