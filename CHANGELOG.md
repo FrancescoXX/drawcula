@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0
+
+- Optional keystroke sounds follow the first snippet as it types. Soft and Typewriter styles, plus a volume control.
+- Optional ambient bed, generated in the browser, with its own volume.
+- Studio preview starts muted. Sound off / Sound on sits next to Play.
+- MP4 exports include an AAC track when keystrokes or the ambient bed are on. GIF exports stay silent.
+- Share links without audio fields still open. Missing fields use the Studio defaults.
+- The embed page now declares the Drawcula icon, so the browser does not ask the site root for a missing favicon.
+
 ## 0.6.0
 
 - Embeddable `drawcula-player` web component that lazy-loads the renderer, plays when visible, and respects reduced motion.

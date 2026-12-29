@@ -138,6 +138,27 @@
               <input id="watermark" type="checkbox" checked title="Small credit in the corner of the video">
               Made with Drawcula watermark
             </label>
+            <label class="toggle">
+              <input id="key-sounds" type="checkbox" checked title="Soft clicks while the first snippet types">
+              Keystroke sounds
+            </label>
+            <div class="field">
+              <span id="key-style-label">Key sound</span>
+              <div class="seg" id="key-style-seg" role="radiogroup" aria-labelledby="key-style-label">
+                <button type="button" data-key-style="soft" aria-pressed="true">Soft</button>
+                <button type="button" data-key-style="typewriter" aria-pressed="false">Typewriter</button>
+              </div>
+            </div>
+            <label>Key volume
+              <input id="key-volume" type="range" min="0" max="100" step="1" value="42" title="How loud the keystroke sounds are">
+            </label>
+            <label class="toggle">
+              <input id="music" type="checkbox" title="Quiet generated tone under the animation">
+              Ambient bed
+            </label>
+            <label>Music volume
+              <input id="music-volume" type="range" min="0" max="100" step="1" value="22" title="How loud the ambient bed is">
+            </label>
           </div>
         </aside>
 
@@ -147,6 +168,7 @@
           </div>
           <div class="transport">
             <button id="play" type="button" aria-label="Play">Play</button>
+            <button id="sound" type="button" aria-pressed="false" title="Studio preview starts muted">Sound off</button>
             <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Timeline">
             <span id="clock">0:00 / 0:00</span>
             <button id="export" class="primary" type="button" title="Export the selected format">Export</button>
@@ -276,6 +298,7 @@
   </div>
   <script src="mp4.js"></script>
   <script src="gif.js"></script>
+  <script src="audio.js"></script>
   <script src="player.js"></script>
 </body>
 </html>

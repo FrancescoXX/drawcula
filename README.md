@@ -103,6 +103,13 @@ pub fn paint_hello(engine: Engine, mut px: [u8], t: f32) {
 
 If you only want a video of code, stay in Studio and skip this section.
 
+## What v0.7 does
+
+- Keystroke sounds synced to the first snippet, with Soft and Typewriter styles
+- An optional ambient bed and volume controls
+- Studio preview starts muted, with Sound off / Sound on beside Play
+- MP4 exports carry the soundtrack. GIF exports stay silent
+
 ## What v0.6 does
 
 - Embeddable `<drawcula-player>` web component and an iframe URL
@@ -154,7 +161,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup on WSL, Linux, and macOS, and 
 
 ## Roadmap
 
-**0.7** — audio cues, a CLI that renders frames without the player, and a timeline editor for Studio.
+**0.8** — a CLI that renders frames without the player, and a timeline editor for Studio.
 
 ## License
 
