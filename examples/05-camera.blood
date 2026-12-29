@@ -33,7 +33,7 @@ pub fn paint_camera(engine: Engine, mut px: [u8], t: f32) {
     let title_o: f32 = if cam.zoom > 1.2 { 0.0 } else { 1.0 }
     draw_text_center(engine.fonts, mut px, .Display, "Zoom and spotlight", 640.0, 70.0, 42.0, with_alpha(CREAM, title_o))
 
-    let style: CodeStyle = cam_code(cam, CodeStyle { x: 220.0, y: 150.0, w: 840.0, h: 320.0, opacity: 1.0, font_size: 24.0 })
+    let style: CodeStyle = cam_code(cam, CodeStyle { x: 220.0, y: 150.0, w: 840.0, h: 320.0, opacity: 1.0, font_size: 24.0, chrome: 0 })
     let spot: f32 = if t < 4.0 { 0.0 } else if t < 7.4 { span(t, 4.0, 0.45, .CubicOut) } else { fade_out(t, 7.4, 0.4) }
     draw_code_spotlight(engine.fonts, mut px, style, "camera.blood", "blood", CAMERA_CODE, 2, spot)
 }

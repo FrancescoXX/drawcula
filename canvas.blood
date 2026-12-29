@@ -33,9 +33,9 @@ priv fn frame_size(px: [u8]) -> Frame {
         let payload: u64 = px.len() - 8
         let w: u32 = read_u32(px, payload)
         let h: u32 = read_u32(px, payload + 4)
-        // Only the two Studio sizes use a trailer. Check the pair before multiplying,
+        // Only the Studio sizes use a trailer. Check the pair before multiplying,
         // because two raw u32 pixel values can overflow a u64 product.
-        let known: bool = (w == 1280 && h == 720) || (w == 720 && h == 1280)
+        let known: bool = (w == 1280 && h == 720) || (w == 720 && h == 1280) || (w == 1920 && h == 1080) || (w == 1080 && h == 1920) || (w == 720 && h == 720) || (w == 1080 && h == 1080)
         if known && w.to_u64() * h.to_u64() * 4 == payload {
             return Frame { w, h }
         }

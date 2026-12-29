@@ -16,7 +16,7 @@ const stepsEl = document.getElementById("steps");
 const sourceCode = document.querySelector("#source-code code");
 const sourceFile = document.getElementById("source-file");
 
-const STORE_KEY = "drawcula-studio-v1";
+const STORE_KEY = "drawcula-studio-v2";
 const LANGS = [
   ["blood", "Blood"],
   ["rust", "Rust"],
@@ -34,16 +34,32 @@ const DEFAULT_STUDIO = {
   glow: true,
   drip: true,
   embers: true,
+  fontPct: 100,
+  lineNumbers: true,
+  detectLang: true,
+  res: "720",
+  format: "mp4",
+  gifFps: 12,
   steps: [
     {
       lang: "rust",
       title: "longer.rs",
       code: "fn longer<'a>(x: &'a str, y: &'a str) -> &'a str {\n    if x.len() >= y.len() { x } else { y }\n}\n",
+      diff: false,
+      callLine: 2,
+      callToken: "len",
+      callText: "Compare the lengths",
+      langLocked: true,
     },
     {
       lang: "blood",
       title: "longer.blood",
       code: "fn longer(x: str, y: str) -> view str {\n    if x.len() >= y.len() { x } else { y }\n}\n",
+      diff: false,
+      callLine: 0,
+      callToken: "",
+      callText: "",
+      langLocked: true,
     },
   ],
 };
@@ -74,12 +90,32 @@ function cloneStudio(src) {
     glow: src.glow !== false,
     drip: src.drip !== false,
     embers: src.embers !== false,
-    steps: src.steps.map((step) => ({ lang: step.lang, title: step.title, code: step.code })),
+    fontPct: Number(src.fontPct) || 100,
+    lineNumbers: src.lineNumbers !== false,
+    detectLang: src.detectLang !== false,
+    res: src.res === "1080" ? "1080" : "720",
+    format: src.format === "webm" || src.format === "gif" ? src.format : "mp4",
+  gifFps: [8, 12, 15].includes(Number(src.gifFps)) ? Number(src.gifFps) : 12,
+  watermark: src.watermark !== false,
+  chrome: src.chrome === 1 || src.chrome === 2 || src.chrome === "1" || src.chrome === "2" ? Number(src.chrome) : 0,
+  pad: Number.isFinite(Number(src.pad)) ? Math.min(40, Math.max(0, Number(src.pad))) : 16,
+  steps: src.steps.map((step) => ({
+      lang: step.lang,
+      title: step.title,
+      code: step.code,
+      diff: !!step.diff,
+      callLine: Number(step.callLine) || 0,
+      callToken: step.callToken || "",
+      callText: step.callText || "",
+      langLocked: !!step.langLocked,
+    })),
   };
 }
 
-function setStatus(text) {
-  (state.mode === "studio" ? statusEl : exampleStatus).textContent = text;
+function setStatus(text, isError) {
+  const el = state.mode === "studio" ? statusEl : exampleStatus;
+  el.textContent = text;
+  el.classList.toggle("error", !!isError);
 }
 
 function formatTime(ms) {
@@ -122,7 +158,9 @@ function ensureBuffer(width, height) {
   const canvas = activeCanvas();
   canvas.width = width;
   canvas.height = height;
-  document.getElementById("studio-stage").classList.toggle("portrait", state.mode === "studio" && height > width);
+  const stage = document.getElementById("studio-stage");
+  stage.classList.toggle("portrait", state.mode === "studio" && height > width);
+  stage.classList.toggle("square", state.mode === "studio" && height === width);
 }
 
 function tagFrame() {
@@ -138,16 +176,21 @@ function syncStudio() {
   e.drawcula_studio_config(
     state.handle,
     themeId(state.studio.theme),
-    state.studio.aspect === "9:16" ? 1 : 0,
+    state.studio.aspect === "9:16" ? 1 : state.studio.aspect === "1:1" ? 2 : 0,
     stepMs,
     state.studio.typeFirst ? 1 : 0,
     (state.studio.glow ? 1 : 0) + (state.studio.drip ? 2 : 0) + (state.studio.embers ? 4 : 0),
   );
+  e.drawcula_studio_look(state.handle, state.studio.fontPct >>> 0, state.studio.lineNumbers ? 1 : 0, state.studio.res === "1080" ? 1 : 0);
+  e.drawcula_studio_frame(state.handle, state.studio.watermark ? 1 : 0, state.studio.chrome >>> 0, state.studio.pad >>> 0);
   for (const step of state.studio.steps) {
     const lang = writeBytes(step.lang);
     const title = writeBytes(step.title || "snippet");
     const code = writeBytes(step.code || "");
     e.drawcula_studio_push(state.handle, lang.ptr, lang.len, title.ptr, title.len, code.ptr, code.len);
+    const token = writeBytes(step.callToken || "");
+    const note = writeBytes(step.callText || "");
+    e.drawcula_studio_mark(state.handle, step.diff ? 1 : 0, step.callLine >>> 0, token.ptr, token.len, note.ptr, note.len);
   }
   state.durationMs = e.drawcula_studio_duration_ms(state.handle);
   ensureBuffer(e.drawcula_studio_width(state.handle), e.drawcula_studio_height(state.handle));
@@ -249,17 +292,131 @@ function normalizeStudio(raw) {
   const langs = new Set(LANGS.map((pair) => pair[0]));
   return {
     theme: raw.theme === "crypt" || raw.theme === "parchment" ? raw.theme : "vampire",
-    aspect: raw.aspect === "9:16" ? "9:16" : "16:9",
+    aspect: raw.aspect === "9:16" || raw.aspect === "1:1" ? raw.aspect : "16:9",
     stepSec: Math.min(12, Math.max(1.5, Number(raw.stepSec) || 4.5)),
     typeFirst: raw.typeFirst !== false,
     glow: raw.glow !== false,
     drip: raw.drip !== false,
     embers: raw.embers !== false,
+    fontPct: Math.min(160, Math.max(70, Number(raw.fontPct) || 100)),
+    lineNumbers: raw.lineNumbers !== false,
+    detectLang: raw.detectLang !== false,
+    res: raw.res === "1080" ? "1080" : "720",
+    format: raw.format === "webm" || raw.format === "gif" ? raw.format : "mp4",
+    gifFps: [8, 12, 15].includes(Number(raw.gifFps)) ? Number(raw.gifFps) : 12,
+    watermark: raw.watermark !== false,
+    chrome: raw.chrome === 1 || raw.chrome === 2 ? raw.chrome : 0,
+    pad: Number.isFinite(Number(raw.pad)) ? Math.min(40, Math.max(0, Number(raw.pad))) : 16,
     steps: raw.steps.slice(0, 12).map((step) => ({
       lang: langs.has(step.lang) ? step.lang : "blood",
       title: String(step.title || "snippet").slice(0, 64),
       code: String(step.code || "").slice(0, 8000),
+      diff: !!step.diff,
+      callLine: Math.min(400, Math.max(0, Number(step.callLine) || 0)),
+      callToken: String(step.callToken || "").slice(0, 48),
+      callText: String(step.callText || "").slice(0, 80),
+      langLocked: !!step.langLocked,
     })),
+  };
+}
+
+function languageFromName(filename) {
+  const name = String(filename || "").toLowerCase();
+  if (name.endsWith(".blood")) return "blood";
+  if (name.endsWith(".rs")) return "rust";
+  if (name.endsWith(".ts") || name.endsWith(".tsx")) return "typescript";
+  if (name.endsWith(".js") || name.endsWith(".jsx") || name.endsWith(".mjs")) return "javascript";
+  if (name.endsWith(".py")) return "python";
+  if (name.endsWith(".go")) return "go";
+  return "";
+}
+
+function titleForLang(lang) {
+  const ext = { blood: "blood", rust: "rs", javascript: "js", typescript: "ts", python: "py", go: "go" };
+  return `snippet.${ext[lang] || "txt"}`;
+}
+
+function detectLanguage(code, filename) {
+  const src = String(code || "");
+  const scores = { blood: 0, rust: 0, javascript: 0, typescript: 0, python: 0, go: 0 };
+  if (/\bpub fn\b/.test(src) || /\bview str\b/.test(src) || /\bfails \{/.test(src)) scores.blood += 4;
+  if (/\bfn\b/.test(src) && /\blet\b/.test(src) && !/\bfunction\b/.test(src)) scores.blood += 1;
+  if (/\bfn\b/.test(src) && (/&'?[a-z]/.test(src) || /println!/.test(src) || /->\s*&/.test(src))) scores.rust += 4;
+  if (/\blet mut\b/.test(src) || /\bimpl\b/.test(src)) scores.rust += 2;
+  if (/\bpackage\s+\w+/.test(src) || /\bfunc\s+\w+/.test(src) || /:=/.test(src)) scores.go += 4;
+  if (/^\s*def\s+\w+/m.test(src) || (/^\s*import\s+\w+/m.test(src) && /:\s*$/m.test(src))) scores.python += 3;
+  if (/\bprint\(/.test(src) && !/\bconsole\./.test(src)) scores.python += 1;
+  if (/\binterface\b/.test(src) || /:\s*(string|number|boolean)\b/.test(src)) scores.typescript += 3;
+  if (/\bfunction\b/.test(src) || /\bconsole\.log\b/.test(src) || /\bconst\b/.test(src)) scores.javascript += 2;
+  let best = "";
+  let score = 0;
+  for (const [lang, value] of Object.entries(scores)) {
+    if (value > score) {
+      best = lang;
+      score = value;
+    }
+  }
+  if (score >= 3) return best;
+  return languageFromName(filename) || best;
+}
+
+function retitleIfStale(step) {
+  const named = languageFromName(step.title);
+  if (named && named !== step.lang) step.title = titleForLang(step.lang);
+}
+
+function clearStaleMarks(step) {
+  const lines = String(step.code || "").split("\n");
+  const lineGone = step.callLine > lines.length;
+  const tokenGone = step.callToken && !String(step.code || "").includes(step.callToken);
+  if (lineGone || tokenGone) {
+    step.callLine = 0;
+    step.callToken = "";
+    step.callText = "";
+  }
+}
+
+function applyDetectedLang(step, select) {
+  if (!state.studio.detectLang || step.langLocked) return;
+  const guess = detectLanguage(step.code, step.title);
+  if (!guess || guess === step.lang) {
+    clearStaleMarks(step);
+    return;
+  }
+  step.lang = guess;
+  if (select) select.value = guess;
+  retitleIfStale(step);
+  clearStaleMarks(step);
+}
+
+function isStarterStudio() {
+  const steps = state.studio.steps;
+  const demo = DEFAULT_STUDIO.steps;
+  if (steps.length !== demo.length) return false;
+  return steps.every((step, index) => step.code === demo[index].code && step.title === demo[index].title);
+}
+
+function replayStudio() {
+  state.timeMs = 0;
+  const already = state.playing;
+  state.playing = true;
+  state.lastTs = 0;
+  playLabel();
+  if (!already) requestAnimationFrame(tick);
+}
+
+function snippetFromPaste(text) {
+  const code = String(text || "").slice(0, 8000);
+  const lang = state.studio.detectLang ? (detectLanguage(code, "") || "blood") : "blood";
+  return {
+    lang,
+    title: titleForLang(lang),
+    code,
+    diff: false,
+    callLine: 0,
+    callToken: "",
+    callText: "",
+    langLocked: false,
   };
 }
 
@@ -281,20 +438,81 @@ function renderSteps() {
       <select data-field="lang">${options}</select>
       <input data-field="title" value="">
       <textarea data-field="code" spellcheck="false"></textarea>
+      <label class="check"><input data-field="diff" type="checkbox" ${index === 0 ? "disabled" : ""}> Show as diff</label>
+      <div class="callout-row">
+        <input data-field="call-line" type="number" min="0" max="400" placeholder="Line">
+        <input data-field="call-token" placeholder="Token, optional">
+      </div>
+      <input data-field="call-text" placeholder="Callout text">
     `;
     card.querySelector('[data-field="title"]').value = step.title;
     card.querySelector('[data-field="code"]').value = step.code;
-    card.querySelector('[data-field="lang"]').addEventListener("change", (ev) => {
+    card.querySelector('[data-field="diff"]').checked = !!step.diff && index > 0;
+    card.querySelector('[data-field="call-line"]').value = step.callLine ? String(step.callLine) : "";
+    card.querySelector('[data-field="call-token"]').value = step.callToken || "";
+    card.querySelector('[data-field="call-text"]').value = step.callText || "";
+    const langSelect = card.querySelector('[data-field="lang"]');
+    langSelect.classList.toggle("blood-word", step.lang === "blood");
+    langSelect.addEventListener("change", (ev) => {
       step.lang = ev.target.value;
+      step.langLocked = true;
+      langSelect.classList.toggle("blood-word", step.lang === "blood");
       studioChanged(false);
     });
     card.querySelector('[data-field="title"]').addEventListener("input", (ev) => {
       step.title = ev.target.value;
+      applyDetectedLang(step, langSelect);
       studioChanged(false);
     });
-    card.querySelector('[data-field="code"]').addEventListener("input", (ev) => {
+    const codeEl = card.querySelector('[data-field="code"]');
+    codeEl.addEventListener("input", (ev) => {
       step.code = ev.target.value;
+      step.langLocked = false;
+      applyDetectedLang(step, langSelect);
       studioChanged(false);
+    });
+    codeEl.addEventListener("paste", () => {
+      setTimeout(() => {
+        step.code = codeEl.value;
+        step.langLocked = false;
+        applyDetectedLang(step, langSelect);
+        clearStaleMarks(step);
+        renderSteps();
+        studioChanged(false);
+        replayStudio();
+      }, 0);
+    });
+    card.querySelector('[data-field="diff"]').addEventListener("change", (ev) => {
+      step.diff = ev.target.checked;
+      studioChanged(false);
+    });
+    card.querySelector('[data-field="call-line"]').addEventListener("input", (ev) => {
+      step.callLine = Math.max(0, Number(ev.target.value) || 0);
+      studioChanged(false);
+    });
+    card.querySelector('[data-field="call-token"]').addEventListener("input", (ev) => {
+      step.callToken = ev.target.value;
+      studioChanged(false);
+    });
+    card.querySelector('[data-field="call-text"]').addEventListener("input", (ev) => {
+      step.callText = ev.target.value;
+      studioChanged(false);
+    });
+    card.addEventListener("dragover", (ev) => {
+      ev.preventDefault();
+      card.classList.add("drop");
+    });
+    card.addEventListener("dragleave", () => card.classList.remove("drop"));
+    card.addEventListener("drop", async (ev) => {
+      ev.preventDefault();
+      card.classList.remove("drop");
+      const file = ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0];
+      if (!file) return;
+      step.title = file.name.slice(0, 64);
+      step.code = (await file.text()).slice(0, 8000);
+      step.langLocked = false;
+      applyDetectedLang(step, langSelect);
+      studioChanged(true);
     });
     card.querySelector('[data-act="up"]').addEventListener("click", () => moveStep(index, -1));
     card.querySelector('[data-act="down"]').addEventListener("click", () => moveStep(index, 1));
@@ -319,6 +537,9 @@ function moveStep(index, dir) {
 let syncTimer = 0;
 function studioChanged(rebuild) {
   if (rebuild) renderSteps();
+  const empty = state.studio.steps.length === 1 && !String(state.studio.steps[0].code || "").trim();
+  const hint = document.getElementById("empty-hint");
+  if (hint) hint.hidden = !empty;
   persist();
   clearTimeout(syncTimer);
   syncTimer = setTimeout(() => {
@@ -338,6 +559,17 @@ function fillOptions() {
   document.getElementById("fx-glow").checked = state.studio.glow;
   document.getElementById("fx-drip").checked = state.studio.drip;
   document.getElementById("fx-embers").checked = state.studio.embers;
+  document.getElementById("font-pct").value = String(state.studio.fontPct);
+  document.getElementById("line-numbers").checked = state.studio.lineNumbers;
+  document.getElementById("detect-lang").checked = state.studio.detectLang;
+  document.getElementById("export-format").value = state.studio.format;
+  document.getElementById("export-res").value = state.studio.res;
+  document.getElementById("gif-fps").value = String(state.studio.gifFps);
+  document.getElementById("chrome").value = String(state.studio.chrome);
+  document.getElementById("pad").value = String(state.studio.pad);
+  document.getElementById("watermark").checked = state.studio.watermark;
+  const empty = state.studio.steps.length === 1 && !state.studio.steps[0].code.trim();
+  document.getElementById("empty-hint").hidden = !empty;
 }
 
 const PRESETS = [
@@ -376,7 +608,7 @@ const PRESETS = [
       embers: true,
       steps: [
         { lang: "python", title: "before.py", code: "def last(items):\n    return items[len(items)]\n" },
-        { lang: "python", title: "after.py", code: "def last(items):\n    return items[len(items) - 1]\n" },
+        { lang: "python", title: "after.py", code: "def last(items):\n    return items[len(items) - 1]\n", diff: true, callLine: 2, callToken: "- 1", callText: "Last index is length minus one" },
       ],
     },
   },
@@ -567,49 +799,152 @@ function muxWebm(chunks, width, height, durationMs) {
   return new Blob([ebml, segment], { type: "video/webm" });
 }
 
-async function exportWebCodecs() {
-  if (typeof VideoEncoder === "undefined" || typeof VideoFrame === "undefined") {
-    throw new Error("WebCodecs is not available");
+function exportChoice() {
+  if (state.mode === "studio") {
+    return { format: state.studio.format, res: state.studio.res, gifFps: state.studio.gifFps };
   }
-  const canvas = activeCanvas();
+  return {
+    format: document.getElementById("example-format").value,
+    res: document.getElementById("example-res").value === "1080" ? "1080" : "720",
+    gifFps: 12,
+  };
+}
+
+function progressEl() {
+  return document.getElementById(state.mode === "studio" ? "export-progress" : "example-progress");
+}
+
+function setProgress(done, total) {
+  const bar = progressEl();
+  bar.hidden = false;
+  bar.max = total;
+  bar.value = done;
+  setStatus(`Exporting frame ${done} / ${total}`);
+}
+
+function exportCanvas() {
+  const src = activeCanvas();
+  const choice = exportChoice();
+  if (state.mode === "examples" && choice.res === "1080") {
+    const out = document.createElement("canvas");
+    out.width = 1920;
+    out.height = 1080;
+    const ctx = out.getContext("2d", { alpha: false });
+    ctx.imageSmoothingEnabled = true;
+    ctx.drawImage(src, 0, 0, 1920, 1080);
+    return out;
+  }
+  return src;
+}
+
+async function pickAvc() {
+  const codecs = ["avc1.42001f", "avc1.4d001f", "avc1.640028", "avc1.4d0028"];
+  const canvas = exportCanvas();
+  for (const codec of codecs) {
+    const config = {
+      codec,
+      width: canvas.width,
+      height: canvas.height,
+      bitrate: canvas.width >= 1920 || canvas.height >= 1920 ? 8_000_000 : 4_000_000,
+      framerate: 30,
+      avc: { format: "avc" },
+    };
+    if (typeof VideoEncoder === "undefined") break;
+    const support = await VideoEncoder.isConfigSupported(config);
+    if (support.supported) return support.config || config;
+  }
+  throw new Error("H.264 encoding is not supported");
+}
+
+async function encodeFrames(config, fps, onFrame) {
+  const frames = Math.max(1, Math.round((state.durationMs / 1000) * fps));
+  state.playing = false;
+  playLabel();
+  const chunks = [];
+  let description = null;
+  let encoder = null;
+  let encoderError = null;
+  if (!onFrame) {
+    if (typeof VideoEncoder === "undefined" || typeof VideoFrame === "undefined") {
+      throw new Error("WebCodecs is not available");
+    }
+    encoder = new VideoEncoder({
+      output: (chunk, meta) => {
+        const data = new Uint8Array(chunk.byteLength);
+        chunk.copyTo(data);
+        chunks.push({ data, timestamp: chunk.timestamp, type: chunk.type });
+        const desc = meta && meta.decoderConfig && meta.decoderConfig.description;
+        if (desc && !description) description = desc instanceof Uint8Array ? desc : new Uint8Array(desc);
+      },
+      error: (err) => { encoderError = err; },
+    });
+    encoder.configure(config);
+  }
+  for (let i = 0; i < frames; i++) {
+    if (encoderError) throw encoderError;
+    state.timeMs = Math.min(state.durationMs, Math.round((i / fps) * 1000));
+    render();
+    const frameCanvas = exportCanvas();
+    if (onFrame) onFrame(frameCanvas);
+    else {
+      const frame = new VideoFrame(frameCanvas, { timestamp: Math.round((i * 1_000_000) / fps) });
+      encoder.encode(frame, { keyFrame: i % fps === 0 });
+      frame.close();
+    }
+    if (i % 4 === 0 || i + 1 === frames) {
+      setProgress(i + 1, frames);
+      await new Promise((r) => setTimeout(r, 0));
+    }
+  }
+  if (encoder) {
+    await encoder.flush();
+    encoder.close();
+    if (encoderError) throw encoderError;
+    if (chunks.length === 0) throw new Error("encoder produced no frames");
+  }
+  const canvas = exportCanvas();
+  return { chunks, description, width: canvas.width, height: canvas.height };
+}
+
+async function exportMp4() {
+  const config = await pickAvc();
+  const encoded = await encodeFrames(config, 30);
+  return muxMp4(encoded.chunks, encoded.width, encoded.height, 30, encoded.description);
+}
+
+async function exportWebCodecs() {
+  const canvas = exportCanvas();
   const config = {
     codec: "vp8",
-    width: state.width,
-    height: state.height,
-    bitrate: 4_000_000,
+    width: canvas.width,
+    height: canvas.height,
+    bitrate: canvas.width >= 1920 ? 8_000_000 : 4_000_000,
     framerate: 30,
   };
   const support = await VideoEncoder.isConfigSupported(config);
   if (!support.supported) throw new Error("VP8 encoding is not supported");
-  const chunks = [];
-  const encoder = new VideoEncoder({
-    output: (chunk) => {
-      const data = new Uint8Array(chunk.byteLength);
-      chunk.copyTo(data);
-      chunks.push({ data, timestamp: chunk.timestamp, type: chunk.type });
-    },
-    error: (err) => { throw err; },
+  const encoded = await encodeFrames(support.config || config, 30);
+  return muxWebm(encoded.chunks, encoded.width, encoded.height, state.durationMs);
+}
+
+async function exportGif() {
+  const fps = exportChoice().gifFps || 12;
+  const frames = [];
+  let width = 0;
+  let height = 0;
+  await encodeFrames(null, fps, (canvas) => {
+    const scale = Math.min(1, 640 / Math.max(canvas.width, canvas.height));
+    width = Math.max(2, Math.round(canvas.width * scale));
+    height = Math.max(2, Math.round(canvas.height * scale));
+    const small = document.createElement("canvas");
+    small.width = width;
+    small.height = height;
+    const ctx = small.getContext("2d", { alpha: false });
+    ctx.drawImage(canvas, 0, 0, width, height);
+    frames.push(ctx.getImageData(0, 0, width, height).data);
   });
-  encoder.configure(config);
-  const fps = 30;
-  const frames = Math.max(1, Math.round((state.durationMs / 1000) * fps));
-  state.playing = false;
-  playLabel();
-  for (let i = 0; i < frames; i++) {
-    state.timeMs = Math.min(state.durationMs, Math.round((i / fps) * 1000));
-    render();
-    const frame = new VideoFrame(canvas, { timestamp: Math.round((i * 1_000_000) / fps) });
-    encoder.encode(frame, { keyFrame: i % fps === 0 });
-    frame.close();
-    if (i % 10 === 0) {
-      setStatus(`Exporting frame ${i + 1} / ${frames}`);
-      await new Promise((r) => setTimeout(r, 0));
-    }
-  }
-  await encoder.flush();
-  encoder.close();
-  if (chunks.length === 0) throw new Error("encoder produced no frames");
-  return muxWebm(chunks, state.width, state.height, state.durationMs);
+  setStatus("Quantizing GIF…");
+  return encodeGif(frames, width, height, fps);
 }
 
 async function exportMediaRecorder() {
@@ -643,23 +978,32 @@ async function exportVideo(button) {
   button.disabled = true;
   setStatus("Exporting…");
   try {
+    const choice = exportChoice();
     let blob;
-    let how = "WebCodecs";
+    let how = choice.format;
+    let ext = choice.format;
     try {
-      blob = await exportWebCodecs();
+      if (choice.format === "gif") blob = await exportGif();
+      else if (choice.format === "webm") blob = await exportWebCodecs();
+      else blob = await exportMp4();
     } catch (err) {
+      if (choice.format === "gif") throw err;
       how = "MediaRecorder";
-      setStatus(`WebCodecs unavailable (${err.message}). Falling back…`);
+      ext = "webm";
+      setStatus(`WebCodecs unavailable (${err.message}). Falling back to WebM…`);
       blob = await exportMediaRecorder();
     }
-    const name = state.mode === "studio" ? "drawcula-studio.webm" : `drawcula-${readName(state.wasm.drawcula_scene_name, state.scene)}.webm`;
+    const base = state.mode === "studio" ? "drawcula-studio" : `drawcula-${readName(state.wasm.drawcula_scene_name, state.scene)}`;
+    const name = `${base}.${ext}`;
     downloadBlob(blob, name);
+    progressEl().hidden = true;
     setStatus(`Exported ${name} with ${how} (${Math.round(blob.size / 1024)} KB)`);
-    window.__drawculaExport = { ok: true, how, size: blob.size, name, width: state.width, height: state.height };
+    window.__drawculaExport = { ok: true, how, size: blob.size, name, width: state.width, height: state.height, blob };
   } catch (err) {
     console.error(err);
-    setStatus(`Export failed: ${err.message}`);
+    setStatus(`Export failed: ${err.message}`, true);
     window.__drawculaExport = { ok: false, error: String(err) };
+    progressEl().hidden = true;
   } finally {
     state.exporting = false;
     button.disabled = false;
@@ -688,7 +1032,7 @@ document.getElementById("tab-studio").addEventListener("click", () => setMode("s
 document.getElementById("tab-examples").addEventListener("click", () => setMode("examples"));
 document.getElementById("add-step").addEventListener("click", () => {
   if (state.studio.steps.length >= 12) return;
-  state.studio.steps.push({ lang: "blood", title: "snippet.blood", code: "" });
+  state.studio.steps.push({ lang: "blood", title: "snippet.blood", code: "", diff: false, callLine: 0, callToken: "", callText: "", langLocked: false });
   studioChanged(true);
 });
 document.getElementById("theme").addEventListener("change", (ev) => {
@@ -720,23 +1064,144 @@ document.getElementById("fx-embers").addEventListener("change", (ev) => {
   state.studio.embers = ev.target.checked;
   studioChanged(false);
 });
+document.getElementById("font-pct").addEventListener("input", (ev) => {
+  state.studio.fontPct = Math.min(160, Math.max(70, Number(ev.target.value) || 100));
+  studioChanged(false);
+});
+document.getElementById("line-numbers").addEventListener("change", (ev) => {
+  state.studio.lineNumbers = ev.target.checked;
+  studioChanged(false);
+});
+document.getElementById("detect-lang").addEventListener("change", (ev) => {
+  state.studio.detectLang = ev.target.checked;
+  studioChanged(false);
+});
+document.getElementById("export-format").addEventListener("change", (ev) => {
+  state.studio.format = ev.target.value;
+  persist();
+});
+document.getElementById("export-res").addEventListener("change", (ev) => {
+  state.studio.res = ev.target.value === "1080" ? "1080" : "720";
+  studioChanged(false);
+});
+document.getElementById("gif-fps").addEventListener("change", (ev) => {
+  state.studio.gifFps = Number(ev.target.value) || 12;
+  persist();
+});
+document.getElementById("chrome").addEventListener("change", (ev) => {
+  state.studio.chrome = Number(ev.target.value) || 0;
+  studioChanged(false);
+});
+document.getElementById("pad").addEventListener("input", (ev) => {
+  state.studio.pad = Math.min(40, Math.max(0, Number(ev.target.value) || 0));
+  studioChanged(false);
+});
+document.getElementById("watermark").addEventListener("change", (ev) => {
+  state.studio.watermark = ev.target.checked;
+  studioChanged(false);
+});
 document.getElementById("copy-link").addEventListener("click", async () => {
   persist();
   try {
     await navigator.clipboard.writeText(location.href);
-    setStatus("Share link copied.");
+    setStatus("Share link copied. It reopens this animation.");
   } catch (err) {
-    setStatus("Copy the address bar to share this setup.");
+    setStatus("Clipboard is blocked. Copy the address bar to share this animation.", true);
   }
+});
+
+function snapshotBlob() {
+  return new Promise((resolve, reject) => {
+    activeCanvas().toBlob((blob) => blob ? resolve(blob) : reject(new Error("could not make a PNG")), "image/png");
+  });
+}
+
+document.getElementById("png").addEventListener("click", async () => {
+  try {
+    render();
+    downloadBlob(await snapshotBlob(), "drawcula-frame.png");
+    setStatus("Saved drawcula-frame.png");
+  } catch (err) {
+    setStatus(`PNG failed: ${err.message}`, true);
+  }
+});
+document.getElementById("copy-image").addEventListener("click", async () => {
+  try {
+    render();
+    const blob = await snapshotBlob();
+    await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
+    setStatus("Frame copied.");
+  } catch (err) {
+    setStatus("Could not copy the image. Use PNG snapshot instead.", true);
+  }
+});
+
+for (const btn of document.querySelectorAll("[data-social]")) {
+  btn.addEventListener("click", () => {
+    const kind = btn.dataset.social;
+    state.studio.aspect = kind === "tall" ? "9:16" : kind === "square" ? "1:1" : "16:9";
+    state.studio.res = "1080";
+    state.studio.format = "mp4";
+    fillOptions();
+    persist();
+    syncStudio();
+    render();
+    exportVideo(exportBtn);
+  });
+}
+
+window.addEventListener("paste", (ev) => {
+  const tag = ev.target && ev.target.tagName;
+  if (tag === "TEXTAREA" || tag === "INPUT") return;
+  const text = ev.clipboardData && ev.clipboardData.getData("text");
+  if (!text || !text.trim() || state.mode !== "studio") return;
+  ev.preventDefault();
+  const pasted = snippetFromPaste(text);
+  if (isStarterStudio()) {
+    state.studio.steps = [pasted];
+  } else {
+    const empty = state.studio.steps.find((item) => !String(item.code || "").trim());
+    if (empty) Object.assign(empty, pasted);
+    else if (state.studio.steps.length < 12) state.studio.steps.push(pasted);
+    else {
+      setStatus("Studio holds 12 steps. Remove one before pasting another.", true);
+      return;
+    }
+  }
+  renderSteps();
+  studioChanged(false);
+  syncStudio();
+  replayStudio();
+  render();
+  setStatus("Pasted. The preview is playing.");
 });
 
 window.addEventListener("keydown", (ev) => {
   const tag = ev.target && ev.target.tagName;
-  if (ev.code === "Space" && tag !== "TEXTAREA" && tag !== "INPUT" && tag !== "SELECT") {
+  if (tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT") return;
+  if (ev.code === "Space") {
     ev.preventDefault();
     playPause();
+  } else if (ev.code === "ArrowRight" || ev.code === "ArrowLeft") {
+    ev.preventDefault();
+    stepBy(ev.code === "ArrowRight" ? 1 : -1);
   }
 });
+
+function stepBy(dir) {
+  if (state.exporting || !state.durationMs) return;
+  state.playing = false;
+  playLabel();
+  if (state.mode === "studio") {
+    const stepMs = Math.max(1, Math.round(Number(state.studio.stepSec) * 1000));
+    const index = Math.min(state.studio.steps.length - 1, Math.floor(state.timeMs / stepMs));
+    const next = Math.min(state.studio.steps.length - 1, Math.max(0, index + dir));
+    state.timeMs = next * stepMs;
+  } else {
+    state.timeMs = dir > 0 ? state.durationMs : 0;
+  }
+  render();
+}
 
 async function boot() {
   const response = await fetch("drawcula.wasm");
@@ -774,6 +1239,7 @@ async function boot() {
 boot().catch((err) => {
   console.error(err);
   statusEl.textContent = `Could not start Drawcula: ${err.message}`;
+  statusEl.classList.add("error");
   window.__drawculaReady = false;
   window.__drawculaError = String(err);
 });

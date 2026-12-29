@@ -21,7 +21,7 @@ pub fn paint_token_morph(engine: Engine, mut px: [u8], t: f32) {
     draw_text_center(engine.fonts, mut px, .Display, "Tokens move", 640.0, 78.0, 46.0, with_alpha(CREAM, fade_in(t, 0.05, 0.4)))
     draw_text_center(engine.fonts, mut px, .Sans, "shared words glide, the rest fade", 640.0, 118.0, 22.0, with_alpha(MUTED, fade_in(t, 0.2, 0.4)))
 
-    let style: CodeStyle = CodeStyle { x: 150.0, y: 168.0, w: 980.0, h: 280.0, opacity: 1.0, font_size: 26.0 }
+    let style: CodeStyle = CodeStyle { x: 150.0, y: 168.0, w: 980.0, h: 280.0, opacity: 1.0, font_size: 26.0, chrome: 0 }
 
     if t < 3.4 {
         let reveal: f32 = span(t, 0.4, 2.4, .Linear)

@@ -5,6 +5,12 @@ pub struct Step {
     pub lang: str
     pub title: str
     pub code: str
+    /// 1 paints this step as a diff against the previous snippet.
+    pub diff: u32
+    /// 1-based line for a callout. 0 means no callout.
+    pub call_line: u32
+    pub call_token: str
+    pub call_text: str
 }
 
 pub struct Studio {
@@ -15,10 +21,34 @@ pub struct Studio {
     pub type_first: u32
     /// Bit 1 glow, bit 2 drip transition, bit 4 embers. Default 7 turns all three on.
     pub fx: u32
+    /// Font size as a percent of the fitted size. 100 keeps the automatic size.
+    pub font_pct: u32
+    /// 1 draws line numbers.
+    pub line_numbers: u32
+    /// 0 is 720p. 1 is 1080p.
+    pub res: u32
+    /// 1 draws a small Made with Drawcula mark.
+    pub watermark: u32
+    /// 0 traffic lights, 1 plain title, 2 no title bar.
+    pub chrome: u32
+    /// Extra padding around the code card, 0 to 40.
+    pub pad: u32
 }
 
 pub fn studio_new() -> Studio {
-    Studio { steps: [], theme: 0, aspect: 0, step_ms: 4500, type_first: 1, fx: 7 }
+    Studio { steps: [], theme: 0, aspect: 0, step_ms: 4500, type_first: 1, fx: 7, font_pct: 100, line_numbers: 1, res: 0, watermark: 1, chrome: 0, pad: 16 }
+}
+
+pub fn studio_frame(mut studio: Studio, watermark: u32, chrome: u32, pad: u32) {
+    studio.watermark = if watermark == 0 { 0 } else { 1 }
+    studio.chrome = if chrome > 2 { 0 } else { chrome }
+    studio.pad = if pad > 40 { 40 } else { pad }
+}
+
+pub fn studio_look(mut studio: Studio, font_pct: u32, line_numbers: u32, res: u32) {
+    studio.font_pct = if font_pct < 70 { 70 } else if font_pct > 160 { 160 } else { font_pct }
+    studio.line_numbers = if line_numbers == 0 { 0 } else { 1 }
+    studio.res = if res == 1 { 1 } else { 0 }
 }
 
 pub fn studio_reset(mut studio: Studio) {
@@ -27,7 +57,7 @@ pub fn studio_reset(mut studio: Studio) {
 
 pub fn studio_config(mut studio: Studio, theme: u32, aspect: u32, step_ms: u32, type_first: u32, fx: u32) {
     studio.theme = theme_clamp(theme)
-    studio.aspect = if aspect == 1 { 1 } else { 0 }
+    studio.aspect = if aspect == 1 { 1 } else if aspect == 2 { 2 } else { 0 }
     studio.step_ms = if step_ms < 1500 { 1500 } else if step_ms > 12000 { 12000 } else { step_ms }
     studio.type_first = if type_first == 0 { 0 } else { 1 }
     studio.fx = fx
@@ -36,15 +66,41 @@ pub fn studio_config(mut studio: Studio, theme: u32, aspect: u32, step_ms: u32, 
 pub fn studio_push(mut studio: Studio, lang: str, title: str, code: str) {
     if studio.steps.len() >= 12 { return }
     let clipped: str = if code.len() > 8000 { code[0..8000].clone() } else { code.clone() }
-    studio.steps.push(Step { lang: lang.clone(), title: title.clone(), code: clipped })
+    studio.steps.push(Step { lang: lang.clone(), title: title.clone(), code: clipped, diff: 0, call_line: 0, call_token: "", call_text: "" })
+}
+
+pub fn studio_mark(mut studio: Studio, diff: u32, call_line: u32, call_token: str, call_text: str) {
+    if studio.steps.len() == 0 { return }
+    let i: u64 = studio.steps.len() - 1
+    let step: Step = studio.steps[i]
+    let line: u32 = if call_line > 400 { 400 } else { call_line }
+    let token: str = if call_token.len() > 48 { call_token[0..48].clone() } else { call_token.clone() }
+    let text: str = if call_text.len() > 80 { call_text[0..80].clone() } else { call_text.clone() }
+    studio.steps[i] = Step {
+        lang: step.lang.clone()
+        title: step.title.clone()
+        code: step.code.clone()
+        diff: if diff == 0 { 0 } else { 1 }
+        call_line: line
+        call_token: token
+        call_text: text
+    }
 }
 
 pub fn studio_width(studio: Studio) -> u32 {
-    if studio.aspect == 1 { 720 } else { 1280 }
+    if studio.aspect == 2 {
+        if studio.res == 1 { 1080 } else { 720 }
+    } else if studio.aspect == 1 {
+        if studio.res == 1 { 1080 } else { 720 }
+    } else if studio.res == 1 { 1920 } else { 1280 }
 }
 
 pub fn studio_height(studio: Studio) -> u32 {
-    if studio.aspect == 1 { 1280 } else { 720 }
+    if studio.aspect == 2 {
+        if studio.res == 1 { 1080 } else { 720 }
+    } else if studio.aspect == 1 {
+        if studio.res == 1 { 1920 } else { 1280 }
+    } else if studio.res == 1 { 1080 } else { 720 }
 }
 
 pub fn studio_duration_ms(studio: Studio) -> u32 {
@@ -55,10 +111,12 @@ pub fn paint_studio(engine: Engine, mut px: [u8], time_ms: u32) {
     let studio: Studio = engine.studio
     paint_studio_bg(mut px, studio.theme)
     if studio.fx & 4 != 0 { paint_embers(mut px, studio.theme, time_ms) }
-    if studio.steps.len() == 0 {
+    let blank: bool = studio.steps.len() == 0 || (studio.steps.len() == 1 && studio.steps[0].code.len() == 0)
+    if blank {
         let cx: f32 = frame_width(px).to_f32() * 0.5
         let cy: f32 = frame_height(px).to_f32() * 0.48
-        draw_text_center(engine.fonts, mut px, .Display, "Paste a snippet", cx, cy, 48.0, theme_cream(studio.theme))
+        draw_text_center(engine.fonts, mut px, .Display, "Paste code to make a video", cx, cy, 42.0, theme_cream(studio.theme))
+        if studio.watermark == 1 { paint_watermark(engine.fonts, mut px, studio.theme) }
         return
     }
 
@@ -72,11 +130,18 @@ pub fn paint_studio(engine: Engine, mut px: [u8], time_ms: u32) {
     let style: CodeStyle = studio_card(engine.fonts, px, studio, index)
     let step: Step = studio.steps[index.to_u64()]
     let glow: u32 = if studio.fx & 1 != 0 { 1 } else { 0 }
+    let nums: u32 = studio.line_numbers
 
     if index == 0 {
         let reveal: f32 = if studio.type_first == 0 { 1.0 } else { std.f32.clamp(u / 0.62, 0.0, 1.0) }
         let cursor: bool = studio.type_first == 1 && reveal < 1.0
-        draw_code_fx(engine.fonts, mut px, style, step.title, step.lang, step.code, reveal, time_ms.to_f32() / 1000.0, cursor, studio.theme, glow)
+        draw_code_fx_nums(engine.fonts, mut px, style, step.title, step.lang, step.code, reveal, time_ms.to_f32() / 1000.0, cursor, studio.theme, glow, nums)
+    } else if step.diff == 1 {
+        let prev: Step = studio.steps[index.to_u64() - 1]
+        let p: f32 = if u < 0.64 { u / 0.64 } else { 1.0 }
+        let title: str = if p < 0.55 { prev.title.clone() } else { step.title.clone() }
+        draw_code_diff(engine.fonts, mut px, style, title, prev.lang, step.lang, prev.code, step.code, p, studio.theme, nums)
+        if u < 0.64 && studio.fx & 2 != 0 { paint_drip(mut px, style, studio.theme, p) }
     } else if u < 0.64 {
         let prev: Step = studio.steps[index.to_u64() - 1]
         let p: f32 = u / 0.64
@@ -84,13 +149,28 @@ pub fn paint_studio(engine: Engine, mut px: [u8], time_ms: u32) {
         draw_code_morph_fx(engine.fonts, mut px, style, title, prev.lang, step.lang, prev.code, step.code, p, studio.theme, glow)
         if studio.fx & 2 != 0 { paint_drip(mut px, style, studio.theme, p) }
     } else {
-        draw_code_fx(engine.fonts, mut px, style, step.title, step.lang, step.code, 1.0, 0.0, false, studio.theme, glow)
+        draw_code_fx_nums(engine.fonts, mut px, style, step.title, step.lang, step.code, 1.0, 0.0, false, studio.theme, glow, nums)
+    }
+
+    let settled: bool = index == 0 || u >= 0.64
+    if settled && step.call_text.len() > 0 && step.call_line > 0 {
+        paint_callout(engine.fonts, mut px, style, step.code, step.call_line, step.call_token, step.call_text, studio.theme, nums)
     }
 
     let label: str = step_caption(index + 1, studio.steps.len().to_u32())
     let cx: f32 = frame_width(px).to_f32() * 0.5
     let cy: f32 = frame_height(px).to_f32() - 22.0
     draw_text_center(engine.fonts, mut px, .Sans, label, cx, cy, 18.0, theme_muted(studio.theme))
+    if studio.watermark == 1 { paint_watermark(engine.fonts, mut px, studio.theme) }
+}
+
+priv fn paint_watermark(fonts: Fonts, mut px: [u8], theme: u32) {
+    let fw: f32 = frame_width(px).to_f32()
+    let fh: f32 = frame_height(px).to_f32()
+    let size: f32 = if fw > 1400.0 || fh > 1400.0 { 18.0 } else { 14.0 }
+    let label: str = "Made with Drawcula"
+    let x: f32 = fw - text_width(.Sans, label, size) - 22.0
+    let _ = draw_text(fonts, mut px, .Sans, label, x, fh - 16.0, size, with_alpha(theme_muted(theme), 0.72))
 }
 
 priv fn paint_studio_bg(mut px: [u8], theme: u32) {
@@ -112,7 +192,8 @@ priv fn paint_studio_bg(mut px: [u8], theme: u32) {
         }
     }
     let glow: f32 = if theme_clamp(theme) == 2 { 0.08 } else { 0.10 }
-    fill_circle(mut px, fw.to_f32() - 80.0, 70.0, 160.0, with_alpha(theme_glow(theme), glow))
+    fill_circle(mut px, fw.to_f32() - 80.0, 70.0, 220.0, with_alpha(theme_glow(theme), glow))
+    fill_circle(mut px, 40.0, fh.to_f32() - 30.0, 180.0, with_alpha(theme_glow(theme), glow * 0.55))
 }
 
 /// A few slow embers. Positions come from the index and time, so a frame stays repeatable.
@@ -151,21 +232,27 @@ priv fn studio_card(fonts: Fonts, px: [u8], studio: Studio, index: u32) -> CodeS
     let fw: f32 = frame_width(px).to_f32()
     let fh: f32 = frame_height(px).to_f32()
     let portrait: bool = fh > fw
-    let margin: f32 = if portrait { 28.0 } else { 88.0 }
+    let square: bool = fw == fh
+    let scale: f32 = if square || portrait { fw / 720.0 } else { fw / 1280.0 }
+    let margin: f32 = (if portrait || square { 36.0 } else { 72.0 }) * scale + studio.pad.to_f32() * scale
     let card_x: f32 = margin
     let card_w: f32 = fw - margin * 2.0
-    let max_h: f32 = fh - (if portrait { 64.0 } else { 56.0 }) - 52.0
+    let max_h: f32 = fh - (if portrait { 64.0 } else { 56.0 }) * scale - 52.0 * scale
     let step: Step = studio.steps[index.to_u64()]
-    let font: f32 = fit_font(fonts, step.code, card_w, max_h, if portrait { 26.0 } else { 24.0 })
+    let start: f32 = (if portrait { 26.0 } else { 24.0 }) * scale
+    let fitted: f32 = fit_font(fonts, step.code, card_w, max_h, start)
+    let font: f32 = std.f32.clamp(fitted * studio.font_pct.to_f32() / 100.0, 12.0, start * 1.35)
     let own_lines: u64 = line_count(step.code)
     let lines: u64 = if index == 0 { own_lines } else {
         let prev_lines: u64 = line_count(studio.steps[index.to_u64() - 1].code)
-        if prev_lines > own_lines { prev_lines } else { own_lines }
+        if step.diff == 1 { prev_lines + own_lines }
+        else if prev_lines > own_lines { prev_lines } else { own_lines }
     }
-    let need: f32 = 78.0 + lines.to_f32() * font * 1.45 + 28.0
-    let card_h: f32 = if need < 220.0 { 220.0 } else if need > max_h { max_h } else { need }
-    let card_y: f32 = if portrait { 64.0 } else { (fh - card_h) * 0.42 }
-    CodeStyle { x: card_x, y: card_y, w: card_w, h: card_h, opacity: 1.0, font_size: font }
+    let need: f32 = 78.0 * scale + lines.to_f32() * font * 1.45 + 28.0 * scale
+    let min_h: f32 = 220.0 * scale
+    let card_h: f32 = if need < min_h { min_h } else if need > max_h { max_h } else { need }
+    let card_y: f32 = (fh - card_h) * 0.42
+    CodeStyle { x: card_x, y: card_y, w: card_w, h: card_h, opacity: 1.0, font_size: font, chrome: studio.chrome }
 }
 
 priv fn line_count(code: str) -> u64 {
@@ -236,4 +323,14 @@ test "studio duration follows the step count" {
     assert studio.theme == 1
     assert studio_width(studio) == 720
     assert studio_duration_ms(studio) == 4000
+    studio_look(mut studio, 120, 0, 1)
+    assert studio_width(studio) == 1080
+    assert studio_height(studio) == 1920
+    studio_mark(mut studio, 1, 2, "len", "off by one")
+    assert studio.steps[1].diff == 1
+    assert studio.steps[1].call_line == 2
+    studio_config(mut studio, 0, 2, 2000, 0, 5)
+    studio_look(mut studio, 100, 1, 1)
+    assert studio_width(studio) == 1080
+    assert studio_height(studio) == 1080
 }

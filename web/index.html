@@ -8,13 +8,14 @@
   <meta property="og:type" content="website">
   <meta property="og:title" content="Drawcula — Paste code. Get a video.">
   <meta property="og:description" content="Paste code. Get a video. Written in Blood.">
-  <meta property="og:image" content="og.png">
+  <meta property="og:url" content="https://francescoxx.github.io/drawcula/">
+  <meta property="og:image" content="https://francescoxx.github.io/drawcula/og.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Drawcula — Paste code. Get a video.">
   <meta name="twitter:description" content="Paste code. Get a video. Written in Blood.">
-  <meta name="twitter:image" content="og.png">
+  <meta name="twitter:image" content="https://francescoxx.github.io/drawcula/og.png">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="icon" href="favicon.png" type="image/png" sizes="64x64">
   <link rel="stylesheet" href="player.css">
@@ -34,6 +35,7 @@
           <button id="tab-studio" type="button" role="tab" aria-selected="true">Studio</button>
           <button id="tab-examples" type="button" role="tab" aria-selected="false">Examples</button>
         </div>
+        <a class="demo" href="https://francescoxx.github.io/drawcula/">Live demo</a>
         <a class="github" href="https://github.com/FrancescoXX/drawcula" target="_blank" rel="noopener noreferrer">
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.6 7.6 0 0 1 8 3.86c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
           Star on GitHub
@@ -46,7 +48,7 @@
       <div>
         <p class="eyebrow">Studio</p>
         <h1>Paste code. Get a video.</h1>
-        <p class="tagline">Written in Blood.</p>
+        <p class="tagline">Written in <span class="blood-word">Blood</span>.</p>
       </div>
     </section>
 
@@ -58,44 +60,70 @@
             <h2>Steps</h2>
             <button id="add-step" type="button">Add step</button>
           </div>
-          <p class="hint">Paste a snippet in each step. Drawcula types the first one, then morphs into the next. No Blood and no recompile.</p>
+          <p class="hint">Paste code anywhere. Drawcula types it, then morphs into the next step.</p>
+          <p id="empty-hint" class="empty-hint" hidden>Paste code to make a video.</p>
           <div id="steps"></div>
 
           <div class="options">
             <label>Theme
-              <select id="theme">
+              <select id="theme" title="Colors for the code card and the background">
                 <option value="vampire">Vampire</option>
                 <option value="crypt">Crypt</option>
                 <option value="parchment">Parchment</option>
               </select>
             </label>
-            <label>Aspect
-              <select id="aspect">
-                <option value="16:9">16:9</option>
-                <option value="9:16">9:16 Shorts</option>
+            <label>Window
+              <select id="chrome" title="Window chrome around the code">
+                <option value="0">Traffic lights</option>
+                <option value="1">Plain title</option>
+                <option value="2">No title bar</option>
               </select>
             </label>
+            <label>Aspect
+              <select id="aspect" title="Frame shape">
+                <option value="16:9">16:9</option>
+                <option value="9:16">9:16 Shorts</option>
+                <option value="1:1">1:1 Square</option>
+              </select>
+            </label>
+            <label>Padding
+              <input id="pad" type="range" min="0" max="40" step="2" value="16" title="Space around the code card">
+            </label>
             <label>Seconds per step
-              <input id="step-sec" type="number" min="1.5" max="12" step="0.5" value="4.5">
+              <input id="step-sec" type="number" min="1.5" max="12" step="0.5" value="4.5" title="How long each snippet stays on screen">
+            </label>
+            <label>Font size
+              <input id="font-pct" type="range" min="70" max="160" step="5" value="100" title="Code size inside the window">
             </label>
             <label class="check">
-              <input id="type-first" type="checkbox" checked>
+              <input id="line-numbers" type="checkbox" checked title="Show line numbers in the code window">
+              Line numbers
+            </label>
+            <label class="check">
+              <input id="detect-lang" type="checkbox" checked title="Guess the language from the pasted code">
+              Detect language when pasting
+            </label>
+            <label class="check">
+              <input id="type-first" type="checkbox" checked title="Type the first snippet instead of showing it at once">
               Type the first snippet
             </label>
             <label class="check">
-              <input id="fx-glow" type="checkbox" checked>
+              <input id="fx-glow" type="checkbox" checked title="Soft glow on highlighted tokens">
               Glow on highlighted tokens
             </label>
             <label class="check">
-              <input id="fx-drip" type="checkbox" checked>
-              Blood-drip transition
+              <input id="fx-drip" type="checkbox" checked title="Blood drip while one snippet morphs into the next">
+              <span class="blood-word">Blood</span>-drip transition
             </label>
             <label class="check">
-              <input id="fx-embers" type="checkbox" checked>
+              <input id="fx-embers" type="checkbox" checked title="Slow embers behind the code window">
               Ember background
             </label>
+            <label class="check">
+              <input id="watermark" type="checkbox" checked title="Small credit in the corner of the video">
+              Made with Drawcula watermark
+            </label>
           </div>
-          <button id="copy-link" type="button" class="ghost">Copy share link</button>
         </aside>
 
         <div class="preview-col">
@@ -106,9 +134,42 @@
             <button id="play" type="button" aria-label="Play">Play</button>
             <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Timeline">
             <span id="clock">0:00 / 0:00</span>
-            <button id="export" type="button">Export</button>
+            <button id="export" type="button" title="Export the selected format">Export</button>
           </div>
-          <p id="status" role="status">Loading the Blood renderer…</p>
+          <div class="export-opts">
+            <label>Format
+              <select id="export-format" title="MP4 for social posts, WebM as a fallback, GIF for READMEs">
+                <option value="mp4">MP4</option>
+                <option value="webm">WebM</option>
+                <option value="gif">GIF</option>
+              </select>
+            </label>
+            <label>Resolution
+              <select id="export-res" title="720p is faster. 1080p is sharper.">
+                <option value="720">720p</option>
+                <option value="1080">1080p</option>
+              </select>
+            </label>
+            <label>GIF fps
+              <select id="gif-fps" title="Frames per second for GIF export">
+                <option value="8">8</option>
+                <option value="12" selected>12</option>
+                <option value="15">15</option>
+              </select>
+            </label>
+          </div>
+          <div class="share-row">
+            <button type="button" data-social="wide" title="1080p MP4, 16:9, for X and LinkedIn">X / LinkedIn</button>
+            <button type="button" data-social="tall" title="1080p MP4, 9:16, for Shorts, Reels, and TikTok">Shorts / Reels</button>
+            <button type="button" data-social="square" title="1080p MP4, square">Square</button>
+          </div>
+          <div class="share-row">
+            <button id="png" type="button" title="Save the current frame as a PNG">PNG snapshot</button>
+            <button id="copy-image" type="button" title="Copy the current frame">Copy image</button>
+            <button id="copy-link" type="button" title="Copy a link that reopens this animation">Copy share link</button>
+          </div>
+          <progress id="export-progress" max="100" value="0" hidden></progress>
+          <p id="status" role="status">Loading the <span class="blood-word">Blood</span> renderer…</p>
         </div>
       </div>
     </section>
@@ -135,6 +196,22 @@
             <span id="example-clock">0:00 / 0:00</span>
             <button id="example-export" type="button">Export</button>
           </div>
+          <div class="export-opts">
+            <label>Format
+              <select id="example-format">
+                <option value="mp4">MP4</option>
+                <option value="webm">WebM</option>
+                <option value="gif">GIF</option>
+              </select>
+            </label>
+            <label>Resolution
+              <select id="example-res">
+                <option value="720">720p</option>
+                <option value="1080">1080p</option>
+              </select>
+            </label>
+          </div>
+          <progress id="example-progress" max="100" value="0" hidden></progress>
           <p id="example-status" role="status"></p>
         </div>
         <aside class="source">
@@ -149,9 +226,14 @@
 
     <footer>
       <span>Drawcula · vampire logo by Twemoji</span>
-      <a href="https://github.com/FrancescoXX/drawcula" target="_blank" rel="noopener noreferrer">github.com/FrancescoXX/drawcula</a>
+      <span class="footer-links">
+        <span>Created by <a class="credit" href="https://x.com/FrancescoCiull4" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-4.714-6.231-5.401 6.231H2.744l7.727-8.835L1.254 2.25H8.08l4.253 5.622L18.244 2.25zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg> Francesco Ciulla</a></span>
+        <a href="https://github.com/FrancescoXX/drawcula" target="_blank" rel="noopener noreferrer">github.com/FrancescoXX/drawcula</a>
+      </span>
     </footer>
   </div>
+  <script src="mp4.js"></script>
+  <script src="gif.js"></script>
   <script src="player.js"></script>
 </body>
 </html>

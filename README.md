@@ -1,5 +1,11 @@
 # Drawcula
 
+**Live demo:** https://francescoxx.github.io/drawcula/
+
+Open the page and the animation is already playing. Paste code and export an MP4.
+
+Created by [Francesco Ciulla](https://x.com/FrancescoCiull4).
+
 ![Studio typing a Rust snippet, then morphing it into Blood](docs/studio.gif)
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-c41e3a.svg)](LICENSE)
@@ -9,7 +15,7 @@
 
 **Paste code. Get a video. Written in Blood.**
 
-Drawcula turns code snippets into animated videos. Open Studio, paste a snippet, and the player types it, morphs it into the next snippet, and exports a WebM. No Blood knowledge and no recompile are required for that path.
+Drawcula turns code snippets into animated videos. Open Studio, paste a snippet, and the player types it, morphs it into the next snippet, and exports an MP4, WebM, or GIF. No Blood knowledge and no recompile are required for that path.
 
 You can also write a scene in [Blood](https://blood-lang.org/). The compiler turns it into WebAssembly, and the same player previews it.
 
@@ -28,20 +34,29 @@ sh run.sh
 
 Then open http://127.0.0.1:8080/
 
-`run.sh` builds `web/drawcula.wasm` and serves the player. Studio is the first screen. Space plays or pauses. The slider scrubs. Export writes a WebM in the browser.
+`run.sh` builds `web/drawcula.wasm` and serves the player. Studio is the first screen. Space plays or pauses. Left and right arrows jump between steps. The slider scrubs. Export writes an MP4, WebM, or GIF in the browser.
 
 ## Studio
 
 Studio keeps the Blood renderer and sends your snippets to it as runtime text.
 
-- Steps: paste code, pick a language, set the filename on the card, then add, remove, or reorder steps
+- Steps: paste code, drop a source file, pick a language, set the filename on the card, then add, remove, or reorder steps
+- Language is guessed from the filename or the snippet, and you can override it
 - Languages: Blood, Rust, JavaScript, TypeScript, Python, and Go
+- Diff mode paints a step as a diff, with removed and added lines colored and animated
+- Callouts: a short note and arrow on a line or token
+- Line numbers, font size, and a copy share link button
 - Themes: Vampire, Crypt, and Parchment
 - Duration per step, and whether the first snippet types in or appears at once
 - 16:9, or 9:16 for Shorts
 - Optional glow, blood-drip transitions, and embers
 - Presets: Rust to Blood, before/after refactor, bug fix, and Hello World in 5 languages
 - The setup is saved in the address bar and in local storage, so a link can reopen it
+- Export: MP4 (H.264) for X, YouTube, and LinkedIn, WebM as a fallback, and a GIF for READMEs
+- One-click social presets: X / LinkedIn 16:9, Shorts / Reels / TikTok 9:16, and Square 1:1, all 1080p MP4
+- PNG snapshot and Copy image, plus a share link that reopens the same animation
+- Optional Made with Drawcula watermark, on by default
+- Resolution: 720p or 1080p, in 16:9, 9:16, or 1:1
 
 ## Examples
 
@@ -83,6 +98,16 @@ pub fn paint_hello(engine: Engine, mut px: [u8], t: f32) {
 
 If you only want a video of code, stay in Studio and skip this section.
 
+## What v0.3 does
+
+- MP4 export with H.264, plus WebM and GIF, with a progress bar
+- 720p and 1080p, in 16:9, 9:16, and 1:1
+- One-click social presets, a PNG snapshot, Copy image, and a share link
+- Automatic language detection, with a manual override
+- Diff mode and callouts in Studio
+- Drop a file onto a step, toggle line numbers, change the font size, and copy a share link
+- A live demo on GitHub Pages
+
 ## What v0.2 does
 
 - Studio playback from pasted snippets, with typing and token morphs
@@ -99,9 +124,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup on WSL, Linux, and macOS, and 
 
 ## Roadmap
 
-**0.3** — audio cues, a CLI that renders frames without the player, and scene templates for talks and READMEs.
-
-**0.4** — a timeline editor for Studio, and captions burned into the exported video.
+**0.4** — audio cues, a CLI that renders frames without the player, and a timeline editor for Studio.
 
 ## License
 

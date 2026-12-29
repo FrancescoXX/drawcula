@@ -24,7 +24,7 @@ pub fn paint_wasm(engine: Engine, mut px: [u8], t: f32) {
     link(mut px, t, 4.2, 880.0, 960.0)
 
     let card_o: f32 = fade_in(t, 4.8, 0.45)
-    let style: CodeStyle = CodeStyle { x: 300.0, y: 430.0, w: 680.0, h: 200.0, opacity: card_o, font_size: 22.0 }
+    let style: CodeStyle = CodeStyle { x: 300.0, y: 430.0, w: 680.0, h: 200.0, opacity: card_o, font_size: 22.0, chrome: 0 }
     draw_code(engine.fonts, mut px, style, "scene.blood", "blood", WASM_SNIPPET, 1.0, t, false)
 }
 
