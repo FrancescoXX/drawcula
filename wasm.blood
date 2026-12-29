@@ -82,6 +82,27 @@ pub fn drawcula_studio_push(handle: u64, lang: [u8], title: [u8], code: [u8]) {
     std.hot.box_put(handle, move engine)
 }
 
+@export("drawcula_studio_look")
+pub fn drawcula_studio_look(handle: u64, font_pct: u32, line_numbers: u32, res: u32) {
+    let engine: Engine = std.hot.box_take(handle)
+    studio_look(mut engine.studio, font_pct, line_numbers, res)
+    std.hot.box_put(handle, move engine)
+}
+
+@export("drawcula_studio_frame")
+pub fn drawcula_studio_frame(handle: u64, watermark: u32, chrome: u32, pad: u32) {
+    let engine: Engine = std.hot.box_take(handle)
+    studio_frame(mut engine.studio, watermark, chrome, pad)
+    std.hot.box_put(handle, move engine)
+}
+
+@export("drawcula_studio_mark")
+pub fn drawcula_studio_mark(handle: u64, diff: u32, call_line: u32, call_token: [u8], call_text: [u8]) {
+    let engine: Engine = std.hot.box_take(handle)
+    studio_mark(mut engine.studio, diff, call_line, decode_bytes(call_token), decode_bytes(call_text))
+    std.hot.box_put(handle, move engine)
+}
+
 priv fn decode_bytes(bytes: [u8]) -> str {
     // Studio sends UTF-8 from the browser. Invalid bytes become an empty snippet
     // so a bad paste cannot trap the renderer.

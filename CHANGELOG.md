@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.0
+
+- Export MP4 (H.264) for X, YouTube, and LinkedIn, with WebM kept as a fallback and a progress bar.
+- GIF export for READMEs, with a frame-rate option.
+- 720p and 1080p, in 16:9 and 9:16.
+- Studio guesses the language when you paste or drop a file. You can still pick one.
+- Diff mode colors removed and added lines and animates the change.
+- Callouts: a bubble and arrow on a line or token.
+- Drop a source file onto a step, toggle line numbers, change the font size, and copy a share link.
+- GitHub Pages workflow builds the player and deploys `web/`.
+- Social export presets, PNG snapshot, copy image, and a Made with Drawcula watermark.
+- Square 1:1 frames, window chrome styles, and padding around the code card.
+- The page opens on a ready animation. Pasting code starts a new video with the language guessed from the snippet.
+- Footer credit: Created by Francesco Ciulla.
+
 ## 0.2.0
 
 - Studio: paste snippets in the browser and play typing plus token morphs with no recompile.

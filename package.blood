@@ -1,6 +1,6 @@
 Package {
     name: "drawcula"
-    version: "0.2.0"
+    version: "0.3.0"
     caps: []
     deps: [
         Dep { name: "motion", source: .Blood }
@@ -21,6 +21,9 @@ Package {
             "drawcula_studio_reset"
             "drawcula_studio_config"
             "drawcula_studio_push"
+            "drawcula_studio_look"
+            "drawcula_studio_frame"
+            "drawcula_studio_mark"
             "drawcula_studio_width"
             "drawcula_studio_height"
             "drawcula_studio_duration_ms"
