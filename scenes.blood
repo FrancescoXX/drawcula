@@ -60,19 +60,18 @@ fn longer(x: str, y: str) -> view str {
 priv fn paint_intro(engine: Engine, mut px: [u8], t: f32) {
     paint_night(mut px)
 
-    let moon_y: f32 = track([
-        key_ease(0.0, 168.0, .CubicOut),
-        key_ease(1.4, 118.0, .CubicOut)
+    let logo_y: f32 = track([
+        key_ease(0.0, 156.0, .CubicOut),
+        key_ease(1.4, 112.0, .CubicOut)
     ], t)
-    // First frame is the poster: the moon is already on screen, then it rises.
-    let moon_o: f32 = 0.55 + 0.45 * fade_in(t, 0.0, 0.7)
-    fill_circle(mut px, 640.0, moon_y, 54.0, with_alpha(FANG, 0.92 * moon_o))
-    fill_circle(mut px, 662.0, moon_y - 10.0, 46.0, with_alpha(NIGHT, moon_o))
+    // First frame is the poster: the vampire is already on screen, then it rises.
+    let logo_o: f32 = 0.62 + 0.38 * fade_in(t, 0.0, 0.7)
+    draw_vampire(mut px, engine.logo, 640.0, logo_y, 132.0, logo_o)
 
-    // A falling drop, looping slowly so the hold still feels alive.
+    // A falling drop from the fangs, looping slowly so the hold still feels alive.
     let drop_t: f32 = std.f32.fract(t * 0.35)
-    let drop_y: f32 = 150.0 + drop_t * 90.0
-    fill_circle(mut px, 640.0, drop_y, 5.0, with_alpha(BLOOD_HOT, (1.0 - drop_t) * moon_o))
+    let drop_y: f32 = logo_y + 46.0 + drop_t * 28.0
+    fill_circle(mut px, 640.0, drop_y, 5.0, with_alpha(BLOOD_HOT, (1.0 - drop_t) * logo_o))
 
     let title_o: f32 = fade_in(t, 0.7, 0.7)
     let title_y: f32 = lerp(250.0, 228.0, fade_in(t, 0.7, 0.8))

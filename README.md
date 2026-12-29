@@ -1,5 +1,7 @@
 # Drawcula
 
+![Drawcula vampire logo](docs/vampire.png)
+
 ![Rust snippet typing in, then morphing into Blood](docs/hero.gif)
 
 Animated technical videos, written in [Blood](https://blood-lang.org/).
@@ -39,7 +41,7 @@ pub fn paint_intro(engine: Engine, mut px: [u8], t: f32) {
 
 The three demos live in `scenes.blood`:
 
-- **intro** — the Drawcula title, a moon, and a code card that types itself in
+- **intro** — the Drawcula title, the vampire logo, and a code card that types itself in
 - **morph** — a Rust function that types in, then morphs into the equivalent Blood function
 - **diagram** — boxes, arrows, and a note, keyed on a timeline
 
@@ -60,5 +62,7 @@ The three demos live in `scenes.blood`:
 ## License
 
 MIT. Free for everyone. See [LICENSE](LICENSE).
+
+The vampire logo is the Twemoji graphic for U+1F9DB, copyright Twitter, Inc and other contributors, licensed under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source: [jdecked/twemoji](https://github.com/jdecked/twemoji). The SVG is in `assets/twemoji/1f9db.svg`; the intro frame uses a raster of that file.
 
 Glyph atlases are baked from JetBrains Mono and Inter, both under the SIL Open Font License. See [NOTICE](NOTICE).

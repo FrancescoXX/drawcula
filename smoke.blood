@@ -2,10 +2,11 @@ namespace drawcula
 
 pub struct Engine {
     pub fonts: Fonts
+    pub logo: Vec<u8>
 }
 
 pub fn boot() -> Engine {
-    Engine { fonts: load_fonts() }
+    Engine { fonts: load_fonts(), logo: load_logo() }
 }
 
 test "track holds ends" {
@@ -25,4 +26,9 @@ test "fade in ends" {
 test "three scenes" {
     assert SCENE_COUNT == 3
     assert scene_duration_ms(1) == 14000
+}
+
+test "vampire logo loads" {
+    let logo: Vec<u8> = load_logo()
+    assert logo.len() == LOGO_SIZE.to_u64() * LOGO_SIZE.to_u64() * 4
 }

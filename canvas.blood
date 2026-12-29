@@ -25,7 +25,7 @@ pub fn paint_night(mut px: [u8]) {
             x += 1
         }
     }
-    // Soft blood moon glow in the upper right.
+    // Soft blood glow in the upper right.
     fill_circle(mut px, 1120.0, 90.0, 180.0, with_alpha(BLOOD, 0.07))
     fill_circle(mut px, 160.0, 640.0, 220.0, with_alpha(BLOOD, 0.05))
 }
