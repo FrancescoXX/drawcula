@@ -18,6 +18,8 @@
   <meta name="twitter:image" content="https://francescoxx.github.io/drawcula/og.png">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="icon" href="favicon.png" type="image/png" sizes="64x64">
+  <link rel="preload" href="fonts/GrenzeGotisch.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="fonts/SourceSans3.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="player.css">
 </head>
 <body>
@@ -44,9 +46,8 @@
     </header>
 
     <section class="hero">
-      <img class="hero-mark" src="favicon.svg" alt="Drawcula vampire logo" width="92" height="92">
+      <img class="hero-mark" src="favicon.svg" alt="Drawcula vampire logo" width="56" height="56">
       <div>
-        <p class="eyebrow">Studio</p>
         <h1>Paste code. Get a video.</h1>
         <p class="tagline">Written in <span class="blood-word">Blood</span>.</p>
       </div>
@@ -65,29 +66,42 @@
           <div id="steps"></div>
 
           <div class="options">
-            <label>Theme
-              <select id="theme" title="Colors for the code card and the background">
-                <option value="vampire">Vampire</option>
-                <option value="crypt">Crypt</option>
-                <option value="parchment">Parchment</option>
-              </select>
-            </label>
-            <label>Window
-              <select id="chrome" title="Window chrome around the code">
-                <option value="0">Traffic lights</option>
-                <option value="1">Plain title</option>
-                <option value="2">No title bar</option>
-              </select>
-            </label>
-            <label>Aspect
-              <select id="aspect" title="Frame shape">
-                <option value="16:9">16:9</option>
-                <option value="9:16">9:16 Shorts</option>
-                <option value="1:1">1:1 Square</option>
-              </select>
-            </label>
+            <div class="field">
+              <span id="theme-label">Theme</span>
+              <div class="theme-picker" id="theme-picker" role="listbox" aria-labelledby="theme-label"></div>
+              <input id="theme" type="hidden" value="vampire">
+            </div>
+            <div class="field">
+              <span id="bg-label">Background</span>
+              <div class="seg" id="bg-seg" role="radiogroup" aria-labelledby="bg-label">
+                <button type="button" data-bg="gradient" aria-pressed="true">Gradient</button>
+                <button type="button" data-bg="solid" aria-pressed="false">Solid</button>
+                <button type="button" data-bg="transparent" aria-pressed="false">Transparent</button>
+              </div>
+            </div>
+            <div class="field">
+              <span id="chrome-label">Window</span>
+              <div class="seg" id="chrome-seg" role="radiogroup" aria-labelledby="chrome-label">
+                <button type="button" data-chrome="0" aria-pressed="true">macOS dots</button>
+                <button type="button" data-chrome="1" aria-pressed="false">Minimal</button>
+                <button type="button" data-chrome="2" aria-pressed="false">None</button>
+              </div>
+              <input id="chrome" type="hidden" value="0">
+            </div>
+            <div class="field">
+              <span id="aspect-label">Aspect</span>
+              <div class="seg" id="aspect-seg" role="radiogroup" aria-labelledby="aspect-label">
+                <button type="button" data-aspect="16:9" aria-pressed="true">16:9</button>
+                <button type="button" data-aspect="9:16" aria-pressed="false">9:16</button>
+                <button type="button" data-aspect="1:1" aria-pressed="false">1:1</button>
+              </div>
+              <input id="aspect" type="hidden" value="16:9">
+            </div>
             <label>Padding
               <input id="pad" type="range" min="0" max="40" step="2" value="16" title="Space around the code card">
+            </label>
+            <label>Corner radius
+              <input id="radius" type="range" min="0" max="28" step="1" value="18" title="Corner radius of the code card">
             </label>
             <label>Seconds per step
               <input id="step-sec" type="number" min="1.5" max="12" step="0.5" value="4.5" title="How long each snippet stays on screen">
@@ -95,31 +109,31 @@
             <label>Font size
               <input id="font-pct" type="range" min="70" max="160" step="5" value="100" title="Code size inside the window">
             </label>
-            <label class="check">
+            <label class="toggle">
               <input id="line-numbers" type="checkbox" checked title="Show line numbers in the code window">
               Line numbers
             </label>
-            <label class="check">
+            <label class="toggle">
               <input id="detect-lang" type="checkbox" checked title="Guess the language from the pasted code">
               Detect language when pasting
             </label>
-            <label class="check">
+            <label class="toggle">
               <input id="type-first" type="checkbox" checked title="Type the first snippet instead of showing it at once">
               Type the first snippet
             </label>
-            <label class="check">
+            <label class="toggle">
               <input id="fx-glow" type="checkbox" checked title="Soft glow on highlighted tokens">
               Glow on highlighted tokens
             </label>
-            <label class="check">
+            <label class="toggle">
               <input id="fx-drip" type="checkbox" checked title="Blood drip while one snippet morphs into the next">
               <span class="blood-word">Blood</span>-drip transition
             </label>
-            <label class="check">
+            <label class="toggle">
               <input id="fx-embers" type="checkbox" checked title="Slow embers behind the code window">
               Ember background
             </label>
-            <label class="check">
+            <label class="toggle">
               <input id="watermark" type="checkbox" checked title="Small credit in the corner of the video">
               Made with Drawcula watermark
             </label>
@@ -134,22 +148,33 @@
             <button id="play" type="button" aria-label="Play">Play</button>
             <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Timeline">
             <span id="clock">0:00 / 0:00</span>
-            <button id="export" type="button" title="Export the selected format">Export</button>
+            <button id="export" class="primary" type="button" title="Export the selected format">Export</button>
           </div>
           <div class="export-opts">
-            <label>Format
-              <select id="export-format" title="MP4 for social posts, WebM as a fallback, GIF for READMEs">
+            <div class="field">
+              <span id="format-label">Format</span>
+              <div class="seg" id="format-seg" role="radiogroup" aria-labelledby="format-label">
+                <button type="button" data-format="mp4" aria-pressed="true">MP4</button>
+                <button type="button" data-format="webm" aria-pressed="false">WebM</button>
+                <button type="button" data-format="gif" aria-pressed="false">GIF</button>
+              </div>
+              <select id="export-format" hidden title="MP4 for social posts, WebM as a fallback, GIF for READMEs">
                 <option value="mp4">MP4</option>
                 <option value="webm">WebM</option>
                 <option value="gif">GIF</option>
               </select>
-            </label>
-            <label>Resolution
-              <select id="export-res" title="720p is faster. 1080p is sharper.">
+            </div>
+            <div class="field">
+              <span id="res-label">Resolution</span>
+              <div class="seg" id="res-seg" role="radiogroup" aria-labelledby="res-label">
+                <button type="button" data-res="720" aria-pressed="true">720p</button>
+                <button type="button" data-res="1080" aria-pressed="false">1080p</button>
+              </div>
+              <select id="export-res" hidden title="720p is faster. 1080p is sharper.">
                 <option value="720">720p</option>
                 <option value="1080">1080p</option>
               </select>
-            </label>
+            </div>
             <label>GIF fps
               <select id="gif-fps" title="Frames per second for GIF export">
                 <option value="8">8</option>
@@ -164,9 +189,9 @@
             <button type="button" data-social="square" title="1080p MP4, square">Square</button>
           </div>
           <div class="share-row">
-            <button id="png" type="button" title="Save the current frame as a PNG">PNG snapshot</button>
-            <button id="copy-image" type="button" title="Copy the current frame">Copy image</button>
-            <button id="copy-link" type="button" title="Copy a link that reopens this animation">Copy share link</button>
+            <button id="png" class="ghost" type="button" title="Save the current frame as a PNG">PNG snapshot</button>
+            <button id="copy-image" class="ghost" type="button" title="Copy the current frame">Copy image</button>
+            <button id="copy-link" class="ghost" type="button" title="Copy a link that reopens this animation">Copy share link</button>
           </div>
           <progress id="export-progress" max="100" value="0" hidden></progress>
           <p id="status" role="status">Loading the <span class="blood-word">Blood</span> renderer…</p>
@@ -194,7 +219,7 @@
             <button id="example-play" type="button">Play</button>
             <input id="example-scrub" type="range" min="0" max="1000" value="0" aria-label="Example timeline">
             <span id="example-clock">0:00 / 0:00</span>
-            <button id="example-export" type="button">Export</button>
+            <button id="example-export" class="primary" type="button">Export</button>
           </div>
           <div class="export-opts">
             <label>Format

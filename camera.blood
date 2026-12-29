@@ -49,5 +49,6 @@ pub fn cam_code(cam: Camera, style: CodeStyle) -> CodeStyle {
         opacity: style.opacity
         font_size: cam_len(cam, style.font_size)
         chrome: style.chrome
+        radius: style.radius
     }
 }

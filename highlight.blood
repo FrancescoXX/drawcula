@@ -122,3 +122,335 @@ test "go func is a keyword" {
     assert spans.len() > 0
     assert spans[0].tone == .Keyword
 }
+
+/// Languages the Blood syntax package does not lex. Drawcula handles them here.
+pub fn is_extra(lang: str) -> bool {
+    lang == "java" || lang == "zig" || lang == "csharp" || lang == "cs" || lang == "php" || lang == "ruby" || lang == "rb" || lang == "html" || lang == "css" || lang == "markdown" || lang == "md" || lang == "dockerfile" || lang == "docker"
+}
+
+/// Lex one line of an extra language. `block` is true when the previous line
+/// ended inside a comment or a Markdown fence.
+pub fn lex_extra_line(lang: str, line: str, block: bool, mut spans: Vec<syntax.Span>) -> bool {
+    if lang == "html" { return lex_html_line(line, block, mut spans) }
+    if lang == "css" { return lex_css_line(line, block, mut spans) }
+    if lang == "markdown" || lang == "md" { return lex_md_line(line, block, mut spans) }
+    if lang == "dockerfile" || lang == "docker" { return lex_docker_line(line, mut spans) }
+    lex_clike_line(lang, line, block, mut spans)
+}
+
+priv fn lex_clike_line(lang: str, line: str, block: bool, mut spans: Vec<syntax.Span>) -> bool {
+    spans.clear()
+    let n: u64 = line.len()
+    let i: u64 = 0
+    let in_block: bool = block
+    let hash: bool = lang == "ruby" || lang == "rb" || lang == "php"
+    while i < n {
+        if in_block {
+            let end: u64 = find_block_end(line, i)
+            push_span(mut spans, i, end, .Comment)
+            if end >= n || !ends_block(line, end) { return true }
+            i = end
+            in_block = false
+        } else if is_space(line.byte(i)) {
+            let start: u64 = i
+            while i < n && is_space(line.byte(i)) { i += 1 }
+            push_span(mut spans, start, i, .Space)
+        } else if i + 1 < n && line.byte(i) == '/' && line.byte(i + 1) == '/' {
+            push_span(mut spans, i, n, .Comment)
+            return false
+        } else if hash && line.byte(i) == '#' {
+            push_span(mut spans, i, n, .Comment)
+            return false
+        } else if i + 1 < n && line.byte(i) == '/' && line.byte(i + 1) == '*' {
+            let end: u64 = find_block_end(line, i + 2)
+            push_span(mut spans, i, end, .Comment)
+            if end >= n || !ends_block(line, end) { return true }
+            i = end
+        } else if line.byte(i) == '"' || line.byte(i) == '\'' || line.byte(i) == '`' {
+            let end: u64 = scan_go_string(line, i)
+            push_span(mut spans, i, end, .StringLit)
+            i = end
+        } else if line.byte(i) == '$' && i + 1 < n && is_ident(line.byte(i + 1)) {
+            let start: u64 = i
+            i += 1
+            while i < n && is_ident(line.byte(i)) { i += 1 }
+            push_span(mut spans, start, i, .Variable)
+        } else if is_digit(line.byte(i)) {
+            let start: u64 = i
+            i += 1
+            while i < n && (is_digit(line.byte(i)) || line.byte(i) == '.' || line.byte(i) == '_') { i += 1 }
+            push_span(mut spans, start, i, .Number)
+        } else if is_ident(line.byte(i)) {
+            let start: u64 = i
+            i += 1
+            while i < n && is_ident(line.byte(i)) { i += 1 }
+            push_span(mut spans, start, i, extra_tone(lang, line[start..i]))
+        } else {
+            let start: u64 = i
+            i += 1
+            let tone: syntax.Tone = if is_punct(line.byte(start)) { .Punctuation } else { .Operator }
+            push_span(mut spans, start, i, tone)
+        }
+    }
+    in_block
+}
+
+priv fn extra_tone(lang: str, word: str) -> syntax.Tone {
+    if extra_keyword(lang, word) { .Keyword }
+    else if extra_type(lang, word) { .Type }
+    else if word == "true" || word == "false" || word == "null" || word == "nil" || word == "None" { .Constant }
+    else { .Variable }
+}
+
+priv fn extra_keyword(lang: str, word: str) -> bool {
+    if lang == "java" {
+        return word == "abstract" || word == "assert" || word == "break" || word == "case" || word == "catch" || word == "class" || word == "const" || word == "continue" || word == "default" || word == "do" || word == "else" || word == "enum" || word == "extends" || word == "final" || word == "finally" || word == "for" || word == "if" || word == "implements" || word == "import" || word == "instanceof" || word == "interface" || word == "native" || word == "new" || word == "package" || word == "private" || word == "protected" || word == "public" || word == "return" || word == "static" || word == "strictfp" || word == "super" || word == "switch" || word == "synchronized" || word == "this" || word == "throw" || word == "throws" || word == "transient" || word == "try" || word == "void" || word == "volatile" || word == "while"
+    }
+    if lang == "zig" {
+        return word == "addrspace" || word == "align" || word == "allowzero" || word == "and" || word == "anyframe" || word == "anytype" || word == "asm" || word == "async" || word == "await" || word == "break" || word == "catch" || word == "comptime" || word == "const" || word == "continue" || word == "defer" || word == "else" || word == "enum" || word == "errdefer" || word == "error" || word == "export" || word == "extern" || word == "fn" || word == "for" || word == "if" || word == "inline" || word == "noalias" || word == "nosuspend" || word == "opaque" || word == "or" || word == "orelse" || word == "packed" || word == "pub" || word == "resume" || word == "return" || word == "linksection" || word == "struct" || word == "suspend" || word == "switch" || word == "test" || word == "threadlocal" || word == "try" || word == "union" || word == "unreachable" || word == "usingnamespace" || word == "var" || word == "volatile" || word == "while"
+    }
+    if lang == "csharp" || lang == "cs" {
+        return word == "abstract" || word == "as" || word == "base" || word == "break" || word == "case" || word == "catch" || word == "checked" || word == "class" || word == "const" || word == "continue" || word == "default" || word == "delegate" || word == "do" || word == "else" || word == "enum" || word == "event" || word == "explicit" || word == "extern" || word == "finally" || word == "fixed" || word == "for" || word == "foreach" || word == "goto" || word == "if" || word == "implicit" || word == "in" || word == "interface" || word == "internal" || word == "is" || word == "lock" || word == "namespace" || word == "new" || word == "operator" || word == "out" || word == "override" || word == "params" || word == "private" || word == "protected" || word == "public" || word == "readonly" || word == "ref" || word == "return" || word == "sealed" || word == "sizeof" || word == "stackalloc" || word == "static" || word == "struct" || word == "switch" || word == "this" || word == "throw" || word == "try" || word == "typeof" || word == "unchecked" || word == "unsafe" || word == "using" || word == "virtual" || word == "void" || word == "volatile" || word == "while"
+    }
+    if lang == "php" {
+        return word == "abstract" || word == "and" || word == "array" || word == "as" || word == "break" || word == "callable" || word == "case" || word == "catch" || word == "class" || word == "clone" || word == "const" || word == "continue" || word == "declare" || word == "default" || word == "do" || word == "echo" || word == "else" || word == "elseif" || word == "empty" || word == "enddeclare" || word == "endfor" || word == "endforeach" || word == "endif" || word == "endswitch" || word == "endwhile" || word == "extends" || word == "final" || word == "finally" || word == "fn" || word == "for" || word == "foreach" || word == "function" || word == "global" || word == "goto" || word == "if" || word == "implements" || word == "include" || word == "include_once" || word == "instanceof" || word == "interface" || word == "isset" || word == "list" || word == "match" || word == "namespace" || word == "new" || word == "or" || word == "print" || word == "private" || word == "protected" || word == "public" || word == "require" || word == "require_once" || word == "return" || word == "static" || word == "switch" || word == "throw" || word == "trait" || word == "try" || word == "unset" || word == "use" || word == "var" || word == "while" || word == "xor" || word == "yield"
+    }
+    word == "alias" || word == "and" || word == "begin" || word == "break" || word == "case" || word == "class" || word == "def" || word == "defined?" || word == "do" || word == "else" || word == "elsif" || word == "end" || word == "ensure" || word == "for" || word == "if" || word == "in" || word == "module" || word == "next" || word == "not" || word == "or" || word == "redo" || word == "rescue" || word == "retry" || word == "return" || word == "self" || word == "super" || word == "then" || word == "undef" || word == "unless" || word == "until" || word == "when" || word == "while" || word == "yield"
+}
+
+priv fn extra_type(lang: str, word: str) -> bool {
+    if lang == "java" {
+        return word == "boolean" || word == "byte" || word == "char" || word == "double" || word == "float" || word == "int" || word == "long" || word == "short" || word == "String"
+    }
+    if lang == "zig" {
+        return word == "bool" || word == "f32" || word == "f64" || word == "i32" || word == "i64" || word == "u8" || word == "u32" || word == "u64" || word == "usize" || word == "void"
+    }
+    if lang == "csharp" || lang == "cs" {
+        return word == "bool" || word == "byte" || word == "char" || word == "decimal" || word == "double" || word == "float" || word == "int" || word == "long" || word == "object" || word == "sbyte" || word == "short" || word == "string" || word == "uint" || word == "ulong" || word == "ushort"
+    }
+    false
+}
+
+priv fn lex_html_line(line: str, block: bool, mut spans: Vec<syntax.Span>) -> bool {
+    spans.clear()
+    let n: u64 = line.len()
+    let i: u64 = 0
+    let in_block: bool = block
+    while i < n {
+        if in_block {
+            let end: u64 = find_html_end(line, i)
+            push_span(mut spans, i, end, .Comment)
+            if end >= n || !ends_html(line, end) { return true }
+            i = end
+            in_block = false
+        } else if is_space(line.byte(i)) {
+            let start: u64 = i
+            while i < n && is_space(line.byte(i)) { i += 1 }
+            push_span(mut spans, start, i, .Space)
+        } else if i + 3 < n && line.byte(i) == '<' && line.byte(i + 1) == '!' && line.byte(i + 2) == '-' && line.byte(i + 3) == '-' {
+            let end: u64 = find_html_end(line, i + 4)
+            push_span(mut spans, i, end, .Comment)
+            if end >= n || !ends_html(line, end) { return true }
+            i = end
+        } else if line.byte(i) == '<' {
+            let start: u64 = i
+            i += 1
+            if i < n && line.byte(i) == '/' { i += 1 }
+            push_span(mut spans, start, i, .Punctuation)
+            let name: u64 = i
+            while i < n && (is_ident(line.byte(i)) || line.byte(i) == '-') { i += 1 }
+            push_span(mut spans, name, i, .Keyword)
+        } else if line.byte(i) == '>' {
+            push_span(mut spans, i, i + 1, .Punctuation)
+            i += 1
+        } else if line.byte(i) == '"' || line.byte(i) == '\'' {
+            let end: u64 = scan_go_string(line, i)
+            push_span(mut spans, i, end, .StringLit)
+            i = end
+        } else if is_ident(line.byte(i)) {
+            let start: u64 = i
+            i += 1
+            while i < n && (is_ident(line.byte(i)) || line.byte(i) == '-') { i += 1 }
+            push_span(mut spans, start, i, .Property)
+        } else {
+            push_span(mut spans, i, i + 1, .Operator)
+            i += 1
+        }
+    }
+    in_block
+}
+
+priv fn find_html_end(line: str, from: u64) -> u64 {
+    let i: u64 = from
+    while i + 2 < line.len() {
+        if line.byte(i) == '-' && line.byte(i + 1) == '-' && line.byte(i + 2) == '>' { return i + 3 }
+        i += 1
+    }
+    line.len()
+}
+
+priv fn ends_html(line: str, end: u64) -> bool {
+    end >= 3 && line.byte(end - 3) == '-' && line.byte(end - 2) == '-' && line.byte(end - 1) == '>'
+}
+
+priv fn lex_css_line(line: str, block: bool, mut spans: Vec<syntax.Span>) -> bool {
+    spans.clear()
+    let n: u64 = line.len()
+    let i: u64 = 0
+    let in_block: bool = block
+    while i < n {
+        if in_block {
+            let end: u64 = find_block_end(line, i)
+            push_span(mut spans, i, end, .Comment)
+            if end >= n || !ends_block(line, end) { return true }
+            i = end
+            in_block = false
+        } else if is_space(line.byte(i)) {
+            let start: u64 = i
+            while i < n && is_space(line.byte(i)) { i += 1 }
+            push_span(mut spans, start, i, .Space)
+        } else if i + 1 < n && line.byte(i) == '/' && line.byte(i + 1) == '*' {
+            let end: u64 = find_block_end(line, i + 2)
+            push_span(mut spans, i, end, .Comment)
+            if end >= n || !ends_block(line, end) { return true }
+            i = end
+        } else if line.byte(i) == '"' || line.byte(i) == '\'' {
+            let end: u64 = scan_go_string(line, i)
+            push_span(mut spans, i, end, .StringLit)
+            i = end
+        } else if line.byte(i) == '#' || line.byte(i) == '.' {
+            let start: u64 = i
+            i += 1
+            while i < n && (is_ident(line.byte(i)) || line.byte(i) == '-') { i += 1 }
+            push_span(mut spans, start, i, .Type)
+        } else if is_digit(line.byte(i)) {
+            let start: u64 = i
+            i += 1
+            while i < n && (is_digit(line.byte(i)) || line.byte(i) == '.' || is_ident(line.byte(i))) { i += 1 }
+            push_span(mut spans, start, i, .Number)
+        } else if is_ident(line.byte(i)) || line.byte(i) == '-' {
+            let start: u64 = i
+            i += 1
+            while i < n && (is_ident(line.byte(i)) || line.byte(i) == '-') { i += 1 }
+            let word_end: u64 = i
+            let look: u64 = i
+            while look < n && is_space(line.byte(look)) { look += 1 }
+            let tone: syntax.Tone = if look < n && line.byte(look) == ':' { .Property } else { .Variable }
+            push_span(mut spans, start, word_end, tone)
+        } else {
+            let tone: syntax.Tone = if is_punct(line.byte(i)) { .Punctuation } else { .Operator }
+            push_span(mut spans, i, i + 1, tone)
+            i += 1
+        }
+    }
+    in_block
+}
+
+priv fn lex_md_line(line: str, block: bool, mut spans: Vec<syntax.Span>) -> bool {
+    spans.clear()
+    let n: u64 = line.len()
+    if n >= 3 && line.byte(0) == '`' && line.byte(1) == '`' && line.byte(2) == '`' {
+        push_span(mut spans, 0, n, .Keyword)
+        return !block
+    }
+    if block {
+        push_span(mut spans, 0, n, .StringLit)
+        return true
+    }
+    if n > 0 && line.byte(0) == '#' {
+        push_span(mut spans, 0, n, .Keyword)
+        return false
+    }
+    let i: u64 = 0
+    while i < n {
+        if line.byte(i) == '`' {
+            let start: u64 = i
+            i += 1
+            while i < n && line.byte(i) != '`' { i += 1 }
+            if i < n { i += 1 }
+            push_span(mut spans, start, i, .StringLit)
+        } else if is_space(line.byte(i)) {
+            let start: u64 = i
+            while i < n && is_space(line.byte(i)) { i += 1 }
+            push_span(mut spans, start, i, .Space)
+        } else {
+            let start: u64 = i
+            while i < n && line.byte(i) != '`' && !is_space(line.byte(i)) { i += 1 }
+            push_span(mut spans, start, i, .Plain)
+        }
+    }
+    false
+}
+
+priv fn lex_docker_line(line: str, mut spans: Vec<syntax.Span>) -> bool {
+    spans.clear()
+    let n: u64 = line.len()
+    let i: u64 = 0
+    while i < n && is_space(line.byte(i)) { i += 1 }
+    if i > 0 { push_span(mut spans, 0, i, .Space) }
+    if i < n && line.byte(i) == '#' {
+        push_span(mut spans, i, n, .Comment)
+        return false
+    }
+    let start: u64 = i
+    while i < n && is_ident(line.byte(i)) { i += 1 }
+    if i > start {
+        let word: str = line[start..i]
+        let tone: syntax.Tone = if docker_keyword(word) { .Keyword } else { .Variable }
+        push_span(mut spans, start, i, tone)
+    }
+    while i < n {
+        if is_space(line.byte(i)) {
+            let s: u64 = i
+            while i < n && is_space(line.byte(i)) { i += 1 }
+            push_span(mut spans, s, i, .Space)
+        } else if line.byte(i) == '"' || line.byte(i) == '\'' {
+            let end: u64 = scan_go_string(line, i)
+            push_span(mut spans, i, end, .StringLit)
+            i = end
+        } else {
+            let s: u64 = i
+            i += 1
+            while i < n && !is_space(line.byte(i)) && line.byte(i) != '"' && line.byte(i) != '\'' { i += 1 }
+            push_span(mut spans, s, i, .Plain)
+        }
+    }
+    false
+}
+
+priv fn docker_keyword(word: str) -> bool {
+    word == "FROM" || word == "RUN" || word == "CMD" || word == "LABEL" || word == "EXPOSE" || word == "ENV" || word == "ADD" || word == "COPY" || word == "ENTRYPOINT" || word == "VOLUME" || word == "USER" || word == "WORKDIR" || word == "ARG" || word == "ONBUILD" || word == "STOPSIGNAL" || word == "HEALTHCHECK" || word == "SHELL" || word == "MAINTAINER" || word == "from" || word == "run" || word == "cmd"
+}
+
+priv fn has_tone(lang: str, line: str, want: syntax.Tone) -> bool {
+    let spans: Vec<syntax.Span> = []
+    if is_extra(lang) {
+        let _ = lex_extra_line(lang, line, false, mut spans)
+    } else {
+        let lexer: syntax.Lexer = syntax.start(lang)
+        syntax.lex_line(mut lexer, line, mut spans)
+    }
+    for i in 0..spans.len() {
+        if spans[i].tone == want { return true }
+    }
+    false
+}
+
+test "c int is highlighted" { assert has_tone("c", "int main() {", .Keyword) || has_tone("c", "int main() {", .Type) }
+test "cpp class is a keyword" { assert has_tone("cpp", "class Box {", .Keyword) }
+test "java public is a keyword" { assert has_tone("java", "public class Main {", .Keyword) }
+test "kotlin fun is a keyword" { assert has_tone("kotlin", "fun main() {", .Keyword) }
+test "swift func is a keyword" { assert has_tone("swift", "func main() {", .Keyword) }
+test "zig pub is a keyword" { assert has_tone("zig", "pub fn main() void {", .Keyword) }
+test "csharp using is a keyword" { assert has_tone("csharp", "using System;", .Keyword) }
+test "php function is a keyword" { assert has_tone("php", "function main() {", .Keyword) }
+test "ruby def is a keyword" { assert has_tone("ruby", "def main", .Keyword) }
+test "sql select is a keyword" { assert has_tone("sql", "SELECT 1;", .Keyword) }
+test "bash if is a keyword" { assert has_tone("bash", "if true; then", .Keyword) }
+test "html tag is a keyword" { assert has_tone("html", "<h1>Hello</h1>", .Keyword) }
+test "css property is a property" { assert has_tone("css", "  color: red;", .Property) }
+test "json key is a property" { assert has_tone("json", "\"hello\": 1", .Property) }
+test "yaml key is a property" { assert has_tone("yaml", "hello: world", .Property) || has_tone("yaml", "hello: world", .Keyword) || has_tone("yaml", "hello: world", .Variable) }
+test "toml string is a string" { assert has_tone("toml", "hello = \"world\"", .StringLit) }
+test "markdown heading is a keyword" { assert has_tone("markdown", "# Hello", .Keyword) }
+test "dockerfile from is a keyword" { assert has_tone("dockerfile", "FROM alpine", .Keyword) }

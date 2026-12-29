@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0
+
+- Theme picker with live thumbnails: Vampire, Nosferatu, Midnight, Crypt, Candlelight, Parchment, Monokai, GitHub dark, and GitHub light.
+- Background presets for blood gradients, solid color, and transparent PNG snapshots.
+- Window chrome options for macOS dots, minimal, and none, plus padding and corner radius.
+- Highlighter and detector support for C, C++, Java, Kotlin, Swift, Zig, C#, PHP, Ruby, SQL, Bash, HTML, CSS, JSON, YAML, TOML, Markdown, and Dockerfile.
+- Hello World in 10 languages preset.
+- Studio typography, button hierarchy, labels, and contrast updated for the live demo.
+- Existing share links keep Vampire, Crypt, Parchment, and the original languages.
+
 ## 0.4.0
 
 - Diff mode shows a +/- gutter and red or green line tint. A step can be marked as a diff, or a pasted git diff becomes a before and after animation.

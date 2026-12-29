@@ -96,6 +96,13 @@ pub fn drawcula_studio_frame(handle: u64, watermark: u32, chrome: u32, pad: u32)
     std.hot.box_put(handle, move engine)
 }
 
+@export("drawcula_studio_style")
+pub fn drawcula_studio_style(handle: u64, bg: u32, radius: u32) {
+    let engine: Engine = std.hot.box_take(handle)
+    studio_style(mut engine.studio, bg, radius)
+    std.hot.box_put(handle, move engine)
+}
+
 @export("drawcula_studio_mark")
 pub fn drawcula_studio_mark(handle: u64, diff: u32, call_line: u32, call_token: [u8], call_text: [u8]) {
     let engine: Engine = std.hot.box_take(handle)

@@ -5,6 +5,12 @@ Drawcula embeds rasterized glyphs from these fonts:
 - JetBrains Mono, SIL Open Font License 1.1
 - Inter, SIL Open Font License 1.1
 
-The font files themselves are not redistributed. The baked atlases in fonts/ are derived from them.
+The baked atlases in fonts/ are derived from them.
+
+The Studio page self-hosts these open-licensed fonts in web/fonts/:
+
+- Grenze Gotisch, SIL Open Font License 1.1
+- Source Sans 3, SIL Open Font License 1.1
+- JetBrains Mono, SIL Open Font License 1.1
 
 The browser MP4 muxer in web/mp4.js is original code in this repository, licensed under the same MIT license as Drawcula. It packs WebCodecs H.264 samples into an ISO BMFF file. The GIF encoder in web/gif.js is also original MIT code.
