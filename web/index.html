@@ -18,9 +18,10 @@
   <meta name="twitter:image" content="https://francescoxx.github.io/drawcula/og.png">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="icon" href="favicon.png" type="image/png" sizes="64x64">
-  <link rel="preload" href="fonts/GrenzeGotisch.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="preload" href="fonts/SourceSans3.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="fonts/GrenzeGotisch.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/SourceSans3.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="player.css">
+  <link rel="preload" href="drawcula.wasm" as="fetch" type="application/wasm" crossorigin>
 </head>
 <body>
   <div class="shell">
@@ -38,7 +39,7 @@
           <button id="tab-examples" type="button" role="tab" aria-selected="false">Examples</button>
         </div>
         <a class="demo" href="docs.html">Docs</a>
-        <a class="demo" href="https://francescoxx.github.io/drawcula/">Live demo</a>
+        <button id="shortcuts-open" class="demo" type="button" title="Keyboard shortcuts">Shortcuts</button>
         <a class="github" href="https://github.com/FrancescoXX/drawcula" target="_blank" rel="noopener noreferrer">
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.6 7.6 0 0 1 8 3.86c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
           Star on GitHub
@@ -69,7 +70,7 @@
           <div class="options">
             <div class="field">
               <span id="theme-label">Theme</span>
-              <div class="theme-picker" id="theme-picker" role="listbox" aria-labelledby="theme-label"></div>
+              <div class="theme-picker" id="theme-picker" role="radiogroup" aria-labelledby="theme-label"></div>
               <input id="theme" type="hidden" value="vampire">
             </div>
             <div class="field">
@@ -165,13 +166,14 @@
         <div class="preview-col">
           <div class="stage" id="studio-stage">
             <canvas id="view" width="1280" height="720"></canvas>
+            <p id="stage-status" class="stage-status">Loading the <span class="blood-word">Blood</span> renderer…</p>
           </div>
           <div class="transport">
-            <button id="play" type="button" aria-label="Play">Play</button>
-            <button id="sound" type="button" aria-pressed="false" title="Studio preview starts muted">Sound off</button>
-            <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Timeline">
+            <button id="play" type="button" aria-label="Play" disabled>Play</button>
+            <button id="sound" type="button" aria-pressed="false" title="Studio preview starts muted" disabled>Sound off</button>
+            <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Timeline" disabled>
             <span id="clock">0:00 / 0:00</span>
-            <button id="export" class="primary" type="button" title="Export the selected format">Export</button>
+            <button id="export" class="primary" type="button" title="Export the selected format. Ctrl+Enter or Cmd+Enter." disabled>Export</button>
           </div>
           <div class="export-opts">
             <div class="field">
@@ -198,7 +200,7 @@
                 <option value="1080">1080p</option>
               </select>
             </div>
-            <label>GIF fps
+            <label id="gif-fps-field" hidden>GIF fps
               <select id="gif-fps" title="Frames per second for GIF export">
                 <option value="8">8</option>
                 <option value="12" selected>12</option>
@@ -234,12 +236,18 @@
           </div>
           <progress id="export-progress" max="100" value="0" hidden></progress>
           <p id="status" role="status">Loading the <span class="blood-word">Blood</span> renderer…</p>
+          <button id="retry" type="button" hidden>Try again</button>
         </div>
       </div>
     </section>
 
     <section id="examples-view" hidden>
       <div class="gallery">
+        <div>
+          <h2>Projects</h2>
+          <p class="project-blurb">One click loads a ready animation into Studio. The same JSON files work with the CLI and the embed player.</p>
+          <div id="projects" class="scene-list"></div>
+        </div>
         <div>
           <h2>Basics</h2>
           <div id="basics" class="scene-list"></div>
@@ -253,12 +261,13 @@
         <div>
           <div class="stage">
             <canvas id="example-view" width="1280" height="720"></canvas>
+            <p id="example-stage-status" class="stage-status">Loading the <span class="blood-word">Blood</span> renderer…</p>
           </div>
           <div class="transport">
-            <button id="example-play" type="button">Play</button>
+            <button id="example-play" type="button" disabled>Play</button>
             <input id="example-scrub" type="range" min="0" max="1000" value="0" aria-label="Example timeline">
             <span id="example-clock">0:00 / 0:00</span>
-            <button id="example-export" class="primary" type="button">Export</button>
+            <button id="example-export" class="primary" type="button" disabled>Export</button>
           </div>
           <div class="export-opts">
             <label>Format
@@ -296,9 +305,18 @@
       </span>
     </footer>
   </div>
-  <script src="mp4.js"></script>
-  <script src="gif.js"></script>
-  <script src="audio.js"></script>
+  <dialog id="shortcuts" class="shortcuts" aria-labelledby="shortcuts-title">
+    <h2 id="shortcuts-title">Keyboard shortcuts</h2>
+    <dl>
+      <dt>Space</dt><dd>Play or pause</dd>
+      <dt>Left / Right</dt><dd>Scrub the timeline</dd>
+      <dt>Shift + Left / Right</dt><dd>Previous or next step</dd>
+      <dt>Ctrl+Enter or Cmd+Enter</dt><dd>Export</dd>
+      <dt>?</dt><dd>Show this sheet</dd>
+      <dt>Esc</dt><dd>Close this sheet</dd>
+    </dl>
+    <button id="shortcuts-close" type="button">Close</button>
+  </dialog>
   <script src="player.js"></script>
 </body>
 </html>

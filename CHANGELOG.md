@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.9.0
+
+- Studio starts with a clearer loading state, keyboard shortcuts, and a shortcuts sheet.
+- Space plays or pauses. Arrow keys scrub. Shift plus an arrow jumps a step. Ctrl+Enter or Cmd+Enter exports.
+- Fonts load as WOFF2. The MP4, GIF, and audio tools load when an export or the sound button needs them.
+- The Examples tab lists short project files. One click opens a project in Studio.
+- Ready project JSON files in `examples/` work with the CLI and the embed player.
+- README starts with a 30-second quick start, then Studio, share links, embed, CLI, and Blood scenes.
+- Existing share links keep working.
+
 ## 0.8.0
 
 - Headless `drawcula` command renders MP4, GIF, or PNG from a project JSON or share link.

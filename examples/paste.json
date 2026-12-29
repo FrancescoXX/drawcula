@@ -1,0 +1,18 @@
+{
+  "theme": "vampire",
+  "aspect": "16:9",
+  "stepSec": 2.5,
+  "typeFirst": true,
+  "glow": true,
+  "drip": false,
+  "embers": false,
+  "keySounds": false,
+  "music": false,
+  "steps": [
+    {
+      "lang": "python",
+      "title": "hello.py",
+      "code": "print(\"hello\")\n"
+    }
+  ]
+}

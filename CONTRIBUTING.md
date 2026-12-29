@@ -59,6 +59,13 @@ CI runs those three commands on every push and pull request.
 3. Keep the scene 1280x720. The gallery player uses that size.
 4. Run `blood test` and `sh run.sh`, then open the Examples tab and confirm View source shows the new file.
 
+## Add a project example
+
+1. Add a short JSON file in `examples/`, with a `steps` array.
+2. Add its label and one-line blurb to `examples/projects.json`.
+3. Run `sh run.sh`, open the Examples tab, and confirm one click loads the project in Studio.
+4. Render it with `node cli/drawcula.js examples/your-file.json -o /tmp/example.png`.
+
 ## Add a language to the highlighter
 
 Blood, Rust, JavaScript, TypeScript, Python, C, C++, Kotlin, Swift, SQL, Bash, JSON, YAML, and TOML go through the Blood `syntax` package. `syntax.start(lang)` already accepts those names.

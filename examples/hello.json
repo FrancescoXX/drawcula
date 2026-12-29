@@ -1,0 +1,23 @@
+{
+  "theme": "nosferatu",
+  "aspect": "16:9",
+  "stepSec": 2.5,
+  "typeFirst": true,
+  "glow": true,
+  "drip": true,
+  "embers": false,
+  "keySounds": false,
+  "music": false,
+  "steps": [
+    {
+      "lang": "blood",
+      "title": "hello.blood",
+      "code": "pub fn main() {\n    print(\"hello\")\n}\n"
+    },
+    {
+      "lang": "python",
+      "title": "hello.py",
+      "code": "print(\"hello\")\n"
+    }
+  ]
+}

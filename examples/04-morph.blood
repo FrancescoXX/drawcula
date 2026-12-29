@@ -23,17 +23,17 @@ pub fn paint_token_morph(engine: Engine, mut px: [u8], t: f32) {
 
     let style: CodeStyle = CodeStyle { x: 150.0, y: 168.0, w: 980.0, h: 280.0, opacity: 1.0, font_size: 26.0, chrome: 0, radius: 18.0 }
 
-    if t < 3.4 {
-        let reveal: f32 = span(t, 0.4, 2.4, .Linear)
+    if t < 1.8 {
+        let reveal: f32 = span(t, 0.25, 1.3, .Linear)
         draw_code(engine.fonts, mut px, style, "longer.rs", "rust", MORPH_RUST, reveal, t, true)
-    } else if t < 7.2 {
-        let p: f32 = span(t, 3.4, 3.2, .Linear)
+    } else if t < 4.2 {
+        let p: f32 = span(t, 1.8, 2.2, .Linear)
         let title: str = if p < 0.5 { "longer.rs" } else { "longer.blood" }
         draw_code_morph_tokens(engine.fonts, mut px, style, title, "rust", "blood", MORPH_RUST, MORPH_BLOOD, p)
     } else {
         draw_code(engine.fonts, mut px, style, "longer.blood", "blood", MORPH_BLOOD, 1.0, t, false)
     }
 
-    let caption: str = if t < 3.4 { "Rust" } else if t < 7.2 { "fn and longer stay. lifetimes leave." } else { "Blood" }
+    let caption: str = if t < 1.8 { "Rust" } else if t < 4.2 { "fn and longer stay. lifetimes leave." } else { "Blood" }
     draw_text_center(engine.fonts, mut px, .Sans, caption, 640.0, 520.0, 24.0, with_alpha(FANG, 1.0))
 }

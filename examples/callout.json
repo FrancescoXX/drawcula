@@ -1,0 +1,22 @@
+{
+  "theme": "vampire",
+  "aspect": "16:9",
+  "stepSec": 3,
+  "typeFirst": false,
+  "glow": true,
+  "drip": false,
+  "embers": false,
+  "keySounds": false,
+  "music": false,
+  "steps": [
+    {
+      "lang": "rust",
+      "title": "last.rs",
+      "caption": "The last index is length minus one",
+      "code": "fn last(items: &[i32]) -> i32 {\n    items[items.len() - 1]\n}\n",
+      "callLine": 2,
+      "callToken": "- 1",
+      "callText": "Last valid index"
+    }
+  ]
+}

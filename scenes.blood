@@ -22,10 +22,10 @@ pub fn scene_title(scene: u32) -> str {
         1 => "Shapes and easing"
         2 => "Typing code"
         3 => "Token morph"
-        4 => "Camera and spotlight"
+        4 => "Camera spotlight"
         5 => "Groups and arrows"
         6 => "Blood to WASM"
-        7 => "Title sequence"
+        7 => "Title card"
         _ => ""
     }
 }
@@ -51,14 +51,14 @@ pub fn scene_file(scene: u32) -> str {
 
 pub fn scene_duration_ms(scene: u32) -> u32 {
     match scene {
-        0 => 6000
-        1 => 8000
-        2 => 9000
-        3 => 10000
-        4 => 11000
-        5 => 8000
-        6 => 10000
-        7 => 8000
+        0 => 4000
+        1 => 4500
+        2 => 4500
+        3 => 5500
+        4 => 5500
+        5 => 4500
+        6 => 5500
+        7 => 4000
         _ => 0
     }
 }

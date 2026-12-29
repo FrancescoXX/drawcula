@@ -1,0 +1,19 @@
+{
+  "theme": "github-dark",
+  "aspect": "16:9",
+  "stepSec": 2.5,
+  "typeFirst": true,
+  "glow": false,
+  "drip": false,
+  "embers": false,
+  "bg": "solid",
+  "keySounds": false,
+  "music": false,
+  "steps": [
+    {
+      "lang": "rust",
+      "title": "main.rs",
+      "code": "fn main() {\n    println!(\"hello\");\n}\n"
+    }
+  ]
+}

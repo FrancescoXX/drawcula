@@ -40,7 +40,7 @@ jobs:
         run: |
           blood build --target wasm32-unknown-unknown --emit cdylib -o web/drawcula.wasm
           mkdir -p web/examples
-          cp examples/*.blood web/examples/
+          cp examples/*.blood examples/*.json web/examples/
 
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -8,7 +8,7 @@ pub fn paint_title(engine: Engine, mut px: [u8], t: f32) {
 
     let logo_y: f32 = track([
         key_ease(0.0, 168.0, .CubicOut),
-        key_ease(1.3, 118.0, .CubicOut)
+        key_ease(0.8, 118.0, .CubicOut)
     ], t)
     let logo_o: f32 = 0.7 + 0.3 * fade_in(t, 0.0, 0.6)
     draw_vampire(mut px, engine.logo, 640.0, logo_y, 148.0, logo_o)
@@ -17,16 +17,16 @@ pub fn paint_title(engine: Engine, mut px: [u8], t: f32) {
     let drop_y: f32 = logo_y + 58.0 + drop_t * 26.0
     fill_circle(mut px, 640.0, drop_y, 5.0, with_alpha(BLOOD_HOT, (1.0 - drop_t) * logo_o))
 
-    let title_o: f32 = fade_in(t, 0.55, 0.6)
+    let title_o: f32 = fade_in(t, 0.35, 0.4)
     let title_y: f32 = lerp(280.0, 250.0, title_o)
     draw_text_center(engine.fonts, mut px, .Display, "Drawcula", 640.0, title_y, 96.0, with_alpha(CREAM, title_o))
 
-    let sub_o: f32 = fade_in(t, 1.2, 0.5)
+    let sub_o: f32 = fade_in(t, 0.7, 0.35)
     draw_text_center(engine.fonts, mut px, .Sans, "animated tech videos, written in Blood", 640.0, 310.0, 26.0, with_alpha(MUTED, sub_o))
 
-    let line_o: f32 = fade_in(t, 1.8, 0.5)
+    let line_o: f32 = fade_in(t, 1.05, 0.3)
     fill_rect(mut px, 500.0, 350.0, 280.0, 3.0, with_alpha(BLOOD, line_o))
 
-    let foot: f32 = fade_in(t, 2.4, 0.5)
+    let foot: f32 = fade_in(t, 1.4, 0.3)
     draw_text_center(engine.fonts, mut px, .Sans, "draw  ·  morph  ·  zoom  ·  export", 640.0, 420.0, 24.0, with_alpha(FANG, foot))
 }

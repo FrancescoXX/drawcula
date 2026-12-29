@@ -26,7 +26,7 @@ test "fade in ends" {
 
 test "eight scenes" {
     assert SCENE_COUNT == 8
-    assert scene_duration_ms(3) == 10000
+    assert scene_duration_ms(3) == 5500
     assert scene_group(0) == 0
     assert scene_group(7) == 1
 }
