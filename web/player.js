@@ -107,6 +107,7 @@ function cloneStudio(src) {
       callLine: Number(step.callLine) || 0,
       callToken: step.callToken || "",
       callText: step.callText || "",
+      caption: step.caption || "",
       langLocked: !!step.langLocked,
     })),
   };
@@ -191,6 +192,8 @@ function syncStudio() {
     const token = writeBytes(step.callToken || "");
     const note = writeBytes(step.callText || "");
     e.drawcula_studio_mark(state.handle, step.diff ? 1 : 0, step.callLine >>> 0, token.ptr, token.len, note.ptr, note.len);
+    const caption = writeBytes(step.caption || "");
+    e.drawcula_studio_caption(state.handle, caption.ptr, caption.len);
   }
   state.durationMs = e.drawcula_studio_duration_ms(state.handle);
   ensureBuffer(e.drawcula_studio_width(state.handle), e.drawcula_studio_height(state.handle));
@@ -315,6 +318,7 @@ function normalizeStudio(raw) {
       callLine: Math.min(400, Math.max(0, Number(step.callLine) || 0)),
       callToken: String(step.callToken || "").slice(0, 48),
       callText: String(step.callText || "").slice(0, 80),
+      caption: String(step.caption || "").slice(0, 72),
       langLocked: !!step.langLocked,
     })),
   };
@@ -416,8 +420,104 @@ function snippetFromPaste(text) {
     callLine: 0,
     callToken: "",
     callText: "",
+    caption: "",
     langLocked: false,
   };
+}
+
+function looksLikeUnifiedDiff(text) {
+  const src = String(text || "");
+  return /(^|\n)diff --git /.test(src) || (/(^|\n)--- /.test(src) && /(^|\n)\+\+\+ /.test(src) && /(^|\n)@@ /.test(src));
+}
+
+function parseUnifiedDiff(text) {
+  const lines = String(text || "").replace(/\r\n/g, "\n").split("\n");
+  let file = "";
+  const before = [];
+  const after = [];
+  let inHunk = false;
+  for (const line of lines) {
+    if (line.startsWith("+++ ")) {
+      file = line.slice(4).trim().replace(/^b\//, "").split("\t")[0];
+      continue;
+    }
+    if (line.startsWith("--- ") || line.startsWith("diff ") || line.startsWith("index ") || line.startsWith("new file") || line.startsWith("deleted file")) continue;
+    if (line.startsWith("@@")) {
+      inHunk = true;
+      continue;
+    }
+    if (!inHunk || line.startsWith("\\")) continue;
+    if (line.startsWith("+")) after.push(line.slice(1));
+    else if (line.startsWith("-")) before.push(line.slice(1));
+    else if (line.startsWith(" ")) {
+      before.push(line.slice(1));
+      after.push(line.slice(1));
+    }
+  }
+  if (!inHunk || (before.length === 0 && after.length === 0)) return null;
+  const name = file.split("/").pop() || "snippet";
+  const lang = languageFromName(name) || detectLanguage(after.join("\n"), name) || "blood";
+  return {
+    before: {
+      lang,
+      title: name,
+      code: `${before.join("\n")}\n`,
+      diff: false,
+      callLine: 0,
+      callToken: "",
+      callText: "",
+      caption: "Before",
+      langLocked: true,
+    },
+    after: {
+      lang,
+      title: name,
+      code: `${after.join("\n")}\n`,
+      diff: true,
+      callLine: 0,
+      callToken: "",
+      callText: "",
+      caption: "After",
+      langLocked: true,
+    },
+  };
+}
+
+function applyUnifiedDiff(text) {
+  const parsed = parseUnifiedDiff(text);
+  if (!parsed) return false;
+  state.studio.steps = [parsed.before, parsed.after];
+  return true;
+}
+
+function syncGutter(card, step) {
+  const gutter = card.querySelector(".line-gutter");
+  if (!gutter) return;
+  const lines = String(step.code || "").split("\n");
+  const count = Math.max(1, lines.length - (String(step.code || "").endsWith("\n") ? 1 : 0));
+  gutter.innerHTML = "";
+  for (let n = 1; n <= count; n++) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = step.callLine === n ? "line-no on" : "line-no";
+    btn.dataset.line = String(n);
+    btn.title = `Add a callout on line ${n}`;
+    btn.textContent = String(n);
+    btn.addEventListener("click", () => {
+      if (step.callLine === n && step.callText) {
+        step.callLine = 0;
+        step.callToken = "";
+        step.callText = "";
+      } else {
+        step.callLine = n;
+      }
+      renderSteps();
+      studioChanged(false);
+      const note = stepsEl.querySelectorAll(".step")[state.studio.steps.indexOf(step)]?.querySelector('[data-field="call-text"]');
+      if (note && step.callLine === n) note.focus();
+    });
+    gutter.appendChild(btn);
+  }
 }
 
 function renderSteps() {
@@ -436,19 +536,21 @@ function renderSteps() {
         </div>
       </div>
       <select data-field="lang">${options}</select>
-      <input data-field="title" value="">
-      <textarea data-field="code" spellcheck="false"></textarea>
-      <label class="check"><input data-field="diff" type="checkbox" ${index === 0 ? "disabled" : ""}> Show as diff</label>
-      <div class="callout-row">
-        <input data-field="call-line" type="number" min="0" max="400" placeholder="Line">
-        <input data-field="call-token" placeholder="Token, optional">
+      <input data-field="title" value="" title="Filename on the code window">
+      <input data-field="caption" value="" placeholder="Caption above the code, optional" title="Optional caption shown above the code card">
+      <div class="code-edit">
+        <div class="line-gutter" aria-label="Line numbers. Click a line to add a callout."></div>
+        <textarea data-field="code" spellcheck="false"></textarea>
       </div>
-      <input data-field="call-text" placeholder="Callout text">
+      <label class="check"><input data-field="diff" type="checkbox" ${index === 0 ? "disabled" : ""} title="Show this step as a diff against the previous snippet"> Show as diff</label>
+      <input data-field="call-text" placeholder="Callout note. Click a line number to place it." title="Short note shown next to the selected line">
+      <input data-field="call-token" placeholder="Token on that line, optional" title="Optional word on the line for the arrow to point at">
     `;
     card.querySelector('[data-field="title"]').value = step.title;
+    card.querySelector('[data-field="caption"]').value = step.caption || "";
     card.querySelector('[data-field="code"]').value = step.code;
+    syncGutter(card, step);
     card.querySelector('[data-field="diff"]').checked = !!step.diff && index > 0;
-    card.querySelector('[data-field="call-line"]').value = step.callLine ? String(step.callLine) : "";
     card.querySelector('[data-field="call-token"]').value = step.callToken || "";
     card.querySelector('[data-field="call-text"]').value = step.callText || "";
     const langSelect = card.querySelector('[data-field="lang"]');
@@ -464,14 +566,30 @@ function renderSteps() {
       applyDetectedLang(step, langSelect);
       studioChanged(false);
     });
+    card.querySelector('[data-field="caption"]').addEventListener("input", (ev) => {
+      step.caption = ev.target.value.slice(0, 72);
+      studioChanged(false);
+    });
     const codeEl = card.querySelector('[data-field="code"]');
     codeEl.addEventListener("input", (ev) => {
       step.code = ev.target.value;
       step.langLocked = false;
       applyDetectedLang(step, langSelect);
+      syncGutter(card, step);
       studioChanged(false);
     });
-    codeEl.addEventListener("paste", () => {
+    codeEl.addEventListener("paste", (ev) => {
+      const text = ev.clipboardData && ev.clipboardData.getData("text");
+      if (text && looksLikeUnifiedDiff(text) && applyUnifiedDiff(text)) {
+        ev.preventDefault();
+        renderSteps();
+        studioChanged(false);
+        syncStudio();
+        replayStudio();
+        render();
+        setStatus("Diff loaded. The preview animates from before to after.");
+        return;
+      }
       setTimeout(() => {
         step.code = codeEl.value;
         step.langLocked = false;
@@ -484,10 +602,6 @@ function renderSteps() {
     });
     card.querySelector('[data-field="diff"]').addEventListener("change", (ev) => {
       step.diff = ev.target.checked;
-      studioChanged(false);
-    });
-    card.querySelector('[data-field="call-line"]').addEventListener("input", (ev) => {
-      step.callLine = Math.max(0, Number(ev.target.value) || 0);
       studioChanged(false);
     });
     card.querySelector('[data-field="call-token"]').addEventListener("input", (ev) => {
@@ -592,6 +706,39 @@ const PRESETS = [
       steps: [
         { lang: "javascript", title: "before.js", code: "function total(items) {\n  let n = 0\n  for (let i = 0; i < items.length; i++) {\n    n = n + items[i].price\n  }\n  return n\n}\n" },
         { lang: "javascript", title: "after.js", code: "function total(items) {\n  return items.reduce((n, item) => n + item.price, 0)\n}\n" },
+      ],
+    },
+  },
+  {
+    id: "rust-bug",
+    label: "Fixing a bug in Rust",
+    studio: {
+      theme: "vampire",
+      aspect: "16:9",
+      stepSec: 4.5,
+      typeFirst: true,
+      glow: true,
+      drip: true,
+      embers: true,
+      steps: [
+        {
+          lang: "rust",
+          title: "last.rs",
+          caption: "This reads past the end",
+          code: "fn last(items: &[i32]) -> i32 {\n    items[items.len()]\n}\n",
+          langLocked: true,
+        },
+        {
+          lang: "rust",
+          title: "last.rs",
+          caption: "The last index is length minus one",
+          code: "fn last(items: &[i32]) -> i32 {\n    items[items.len() - 1]\n}\n",
+          diff: true,
+          callLine: 2,
+          callToken: "- 1",
+          callText: "Last valid index",
+          langLocked: true,
+        },
       ],
     },
   },
@@ -1032,7 +1179,7 @@ document.getElementById("tab-studio").addEventListener("click", () => setMode("s
 document.getElementById("tab-examples").addEventListener("click", () => setMode("examples"));
 document.getElementById("add-step").addEventListener("click", () => {
   if (state.studio.steps.length >= 12) return;
-  state.studio.steps.push({ lang: "blood", title: "snippet.blood", code: "", diff: false, callLine: 0, callToken: "", callText: "", langLocked: false });
+  state.studio.steps.push({ lang: "blood", title: "snippet.blood", code: "", diff: false, callLine: 0, callToken: "", callText: "", caption: "", langLocked: false });
   studioChanged(true);
 });
 document.getElementById("theme").addEventListener("change", (ev) => {
@@ -1156,6 +1303,15 @@ window.addEventListener("paste", (ev) => {
   const text = ev.clipboardData && ev.clipboardData.getData("text");
   if (!text || !text.trim() || state.mode !== "studio") return;
   ev.preventDefault();
+  if (looksLikeUnifiedDiff(text) && applyUnifiedDiff(text)) {
+    renderSteps();
+    studioChanged(false);
+    syncStudio();
+    replayStudio();
+    render();
+    setStatus("Diff loaded. The preview animates from before to after.");
+    return;
+  }
   const pasted = snippetFromPaste(text);
   if (isStarterStudio()) {
     state.studio.steps = [pasted];

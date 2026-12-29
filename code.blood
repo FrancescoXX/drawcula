@@ -793,7 +793,7 @@ pub fn draw_code_diff(
     let rows: Vec<DiffRow> = diff_rows(from_lang, to_lang, from_src, to_src)
     let p: f32 = motion.ease_at(.CubicInOut, std.f32.clamp(progress, 0.0, 1.0))
     let line_h: f32 = style.font_size * 1.45
-    let left: f32 = style.x + (if line_numbers == 0 { 36.0 } else { 72.0 })
+    let left: f32 = style.x + (if line_numbers == 0 { 40.0 } else { 76.0 })
     let top: f32 = style.y + 78.0
     let max_rows: u64 = ((style.h - 96.0) / line_h).to_u64()
     let shown: u64 = if rows.len() < max_rows { rows.len() } else { max_rows }
@@ -809,10 +809,11 @@ pub fn draw_code_diff(
         }
         let mark: str = if row.kind == 1 { "-" } else if row.kind == 2 { "+" } else { " " }
         let mark_color: Color = if row.kind == 1 { BLOOD_HOT } else if row.kind == 2 { MINT } else { theme_muted(theme) }
-        let _ = draw_text(fonts, mut px, .Mono, mark, left - 18.0, y + slide, style.font_size, with_alpha(mark_color, o))
+        let gutter: f32 = style.x + (if line_numbers == 0 { 18.0 } else { 52.0 })
+        let _ = draw_text(fonts, mut px, .Mono, mark, gutter, y + slide, style.font_size, with_alpha(mark_color, o))
         if line_numbers != 0 {
             let num: str = line_label(row.line_no)
-            let _ = draw_text(fonts, mut px, .Mono, num, style.x + 16.0, y + slide, style.font_size * 0.78, with_alpha(theme_muted(theme), o * 0.8))
+            let _ = draw_text(fonts, mut px, .Mono, num, style.x + 14.0, y + slide, style.font_size * 0.78, with_alpha(theme_muted(theme), o * 0.8))
         }
         draw_line_at(fonts, mut px, row.lang, row.text, left, y + slide, style.font_size, o, 0, theme)
     }
@@ -825,19 +826,31 @@ pub fn paint_callout(
     style: CodeStyle,
     code: str,
     line: u32,
+    row: u32,
     token: str,
     text: str,
+    lang: str,
     theme: u32,
     line_numbers: u32,
 ) {
-    if text.len() == 0 || line == 0 { return }
+    if text.len() == 0 || line == 0 || row == 0 { return }
     let lines: Vec<str> = code.lines()
     if line.to_u64() > lines.len() { return }
     let line_h: f32 = style.font_size * 1.45
     let left: f32 = style.x + (if line_numbers == 0 { 28.0 } else { 64.0 })
     let top: f32 = style.y + 78.0
-    let y: f32 = top + (line - 1).to_f32() * line_h
+    let y: f32 = top + (row - 1).to_f32() * line_h
     let src: str = lines[line.to_u64() - 1].clone()
+    let band_top: f32 = y - style.font_size + 1.0
+    let code_top: f32 = style.y + 52.0
+    let code_bot: f32 = style.y + style.h - 12.0
+    if band_top > code_top {
+        fill_rect(mut px, style.x + 8.0, code_top, style.w - 16.0, band_top - code_top, with_alpha(theme_night(theme), 0.62))
+    }
+    if band_top + line_h < code_bot {
+        fill_rect(mut px, style.x + 8.0, band_top + line_h, style.w - 16.0, code_bot - (band_top + line_h), with_alpha(theme_night(theme), 0.62))
+    }
+    let _ = lang
     let target_x: f32 = left
     if token.len() > 0 {
         let at: u64 = src.find(token) catch { NotFound => src.len() }
@@ -852,23 +865,17 @@ pub fn paint_callout(
     let pad: f32 = 12.0
     let bw: f32 = tw + pad * 2.0
     let bh: f32 = size + 16.0
-    // Sit the bubble to the right of the line when there is room, so it does not cover the code.
-    let line_end: f32 = left + text_width(.Mono, src, style.font_size)
     let right_x: f32 = style.x + style.w - bw - 18.0
-    let beside: bool = line_end + 28.0 < right_x
-    let bx: f32 = if beside { right_x } else { std.f32.clamp(target_x - bw * 0.2, style.x + 16.0, right_x) }
-    let by: f32 = if beside { std.f32.clamp(y - bh * 0.72, style.y + 54.0, style.y + style.h - bh - 12.0) } else if y - bh - 22.0 > style.y + 52.0 { y - bh - 22.0 } else { y + 14.0 }
+    let bx: f32 = std.f32.clamp(target_x - bw * 0.15, style.x + 16.0, right_x)
+    let below: f32 = y + 16.0
+    let by: f32 = if below + bh < code_bot { below } else { y - bh - 20.0 }
     let ink: Color = theme_accent(theme)
     fill_round_rect(mut px, bx, by, bw, bh, 10.0, with_alpha(theme_panel(theme), 0.96))
     stroke_round_rect(mut px, bx, by, bw, bh, 10.0, 1.6, with_alpha(ink, 0.95))
     let _ = draw_text(fonts, mut px, .Sans, text, bx + pad, by + bh - 10.0, size, theme_cream(theme))
-    let tip_y: f32 = y - style.font_size * 0.28
-    if beside {
-        arrow(mut px, bx, by + bh * 0.5, target_x + 8.0, tip_y, 2.2, with_alpha(ink, 0.95))
-    } else {
-        let from_y: f32 = if by < y { by + bh } else { by }
-        arrow(mut px, bx + bw * 0.35, from_y, target_x, tip_y, 2.2, with_alpha(ink, 0.95))
-    }
+    let tip_y: f32 = if by > y { y + 4.0 } else { y - style.font_size * 0.15 }
+    let from_y: f32 = if by > y { by } else { by + bh }
+    arrow(mut px, bx + 18.0, from_y, target_x, tip_y, 2.2, with_alpha(ink, 0.95))
 }
 
 test "diff marks a replaced line" {
