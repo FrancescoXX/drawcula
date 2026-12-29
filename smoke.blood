@@ -1,0 +1,34 @@
+namespace drawcula
+
+pub struct Engine {
+    pub fonts: Fonts
+    pub logo: Vec<u8>
+}
+
+pub fn boot() -> Engine {
+    Engine { fonts: load_fonts(), logo: load_logo() }
+}
+
+test "track holds ends" {
+    let keys: [Key; 2] = [
+        key(0.0, 0.0),
+        key(1.0, 10.0)
+    ]
+    assert track(keys, -1.0) == 0.0
+    assert track(keys, 2.0) == 10.0
+}
+
+test "fade in ends" {
+    assert fade_in(0.0, 0.0, 1.0) == 0.0
+    assert fade_in(1.0, 0.0, 1.0) == 1.0
+}
+
+test "three scenes" {
+    assert SCENE_COUNT == 3
+    assert scene_duration_ms(1) == 14000
+}
+
+test "vampire logo loads" {
+    let logo: Vec<u8> = load_logo()
+    assert logo.len() == LOGO_SIZE.to_u64() * LOGO_SIZE.to_u64() * 4
+}

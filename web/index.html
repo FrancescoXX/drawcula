@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Drawcula</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon.png" type="image/png" sizes="64x64">
+  <link rel="stylesheet" href="player.css">
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <img class="mark" src="favicon.svg" alt="" width="36" height="36">
+        <div>
+          <h1>Drawcula</h1>
+          <p>Animated tech videos, written in Blood</p>
+        </div>
+      </div>
+      <nav id="scenes" aria-label="Scenes"></nav>
+    </header>
+
+    <main>
+      <div class="stage">
+        <canvas id="view" width="1280" height="720"></canvas>
+      </div>
+
+      <div class="transport">
+        <button id="play" type="button" aria-label="Play">Play</button>
+        <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Timeline">
+        <span id="clock">0:00 / 0:00</span>
+        <button id="export" type="button">Export</button>
+      </div>
+      <p id="status" role="status">Loading the Blood renderer…</p>
+    </main>
+  </div>
+  <script src="player.js"></script>
+</body>
+</html>

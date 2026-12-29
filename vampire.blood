@@ -1,0 +1,88 @@
+namespace drawcula
+
+pub fn load_logo() -> Vec<u8> {
+    decode_logo_hex(PIXELS_HEX)
+}
+
+/// Draw the Twemoji vampire centered at (cx, cy). `size` is the destination edge in pixels.
+pub fn draw_vampire(mut px: [u8], logo: Vec<u8>, cx: f32, cy: f32, size: f32, opacity: f32) {
+    if opacity <= 0.01 || size <= 1.0 { return }
+    let src: f32 = LOGO_SIZE.to_f32()
+    let scale: f32 = size / src
+    let dx: f32 = cx - size * 0.5
+    let dy: f32 = cy - size * 0.5
+    let x0: i32 = std.f32.floor(dx).to_i32()
+    let y0: i32 = std.f32.floor(dy).to_i32()
+    let x1: i32 = std.f32.ceil(dx + size).to_i32()
+    let y1: i32 = std.f32.ceil(dy + size).to_i32()
+    let py: i32 = y0
+    while py < y1 {
+        let px_i: i32 = x0
+        while px_i < x1 {
+            let u: f32 = (px_i.to_f32() + 0.5 - dx) / scale
+            let v: f32 = (py.to_f32() + 0.5 - dy) / scale
+            let sample: Color = sample_logo(logo, u, v)
+            if sample.a > 2 {
+                let cover: f32 = opacity * (sample.a.to_f32() / 255.0)
+                blend(mut px, px_i, py, Color { r: sample.r, g: sample.g, b: sample.b, a: 255 }, cover)
+            }
+            px_i += 1
+        }
+        py += 1
+    }
+}
+
+priv fn sample_logo(logo: Vec<u8>, u: f32, v: f32) -> Color {
+    if u < -0.5 || v < -0.5 || u > LOGO_SIZE.to_f32() + 0.5 || v > LOGO_SIZE.to_f32() + 0.5 {
+        return Color { r: 0, g: 0, b: 0, a: 0 }
+    }
+    let x0: i32 = std.f32.floor(u).to_i32()
+    let y0: i32 = std.f32.floor(v).to_i32()
+    let fx: f32 = u - x0.to_f32()
+    let fy: f32 = v - y0.to_f32()
+    let c00: Color = logo_at(logo, x0, y0)
+    let c10: Color = logo_at(logo, x0 + 1, y0)
+    let c01: Color = logo_at(logo, x0, y0 + 1)
+    let c11: Color = logo_at(logo, x0 + 1, y0 + 1)
+    Color {
+        r: logo_lerp(logo_lerp(c00.r, c10.r, fx), logo_lerp(c01.r, c11.r, fx), fy)
+        g: logo_lerp(logo_lerp(c00.g, c10.g, fx), logo_lerp(c01.g, c11.g, fx), fy)
+        b: logo_lerp(logo_lerp(c00.b, c10.b, fx), logo_lerp(c01.b, c11.b, fx), fy)
+        a: logo_lerp(logo_lerp(c00.a, c10.a, fx), logo_lerp(c01.a, c11.a, fx), fy)
+    }
+}
+
+priv fn logo_at(logo: Vec<u8>, x: i32, y: i32) -> Color {
+    if x < 0 || y < 0 || x >= LOGO_SIZE.to_i32() || y >= LOGO_SIZE.to_i32() {
+        return Color { r: 0, g: 0, b: 0, a: 0 }
+    }
+    let i: u64 = (y.to_u64() * LOGO_SIZE.to_u64() + x.to_u64()) * 4
+    if i + 3 >= logo.len() { return Color { r: 0, g: 0, b: 0, a: 0 } }
+    Color { r: logo[i], g: logo[i + 1], b: logo[i + 2], a: logo[i + 3] }
+}
+
+priv fn logo_lerp(a: u8, b: u8, t: f32) -> u8 {
+    let af: f32 = a.to_f32()
+    let bf: f32 = b.to_f32()
+    (af + (bf - af) * t).to_u8()
+}
+
+priv fn decode_logo_hex(hex: str) -> Vec<u8> {
+    let n: u64 = hex.len() / 2
+    let out: Vec<u8> = Vec.with_capacity(n)
+    let i: u64 = 0
+    while i < n {
+        let hi: u8 = logo_nibble(hex.byte(i * 2))
+        let lo: u8 = logo_nibble(hex.byte(i * 2 + 1))
+        out.push(hi * 16 + lo)
+        i += 1
+    }
+    out
+}
+
+priv fn logo_nibble(c: u8) -> u8 {
+    if c >= '0' && c <= '9' { c - '0' }
+    else if c >= 'a' && c <= 'f' { c - 'a' + 10 }
+    else if c >= 'A' && c <= 'F' { c - 'A' + 10 }
+    else { 0 }
+}

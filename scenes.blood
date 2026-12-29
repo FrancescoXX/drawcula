@@ -1,0 +1,152 @@
+namespace drawcula
+
+pub const SCENE_COUNT: u32 = 3
+
+pub fn scene_name(scene: u32) -> str {
+    match scene {
+        0 => "intro"
+        1 => "morph"
+        2 => "diagram"
+        _ => ""
+    }
+}
+
+pub fn scene_duration_ms(scene: u32) -> u32 {
+    match scene {
+        0 => 12000
+        1 => 14000
+        2 => 12000
+        _ => 0
+    }
+}
+
+pub fn paint_scene(engine: Engine, mut px: [u8], time_ms: u32, scene: u32) {
+    let t: f32 = time_ms.to_f32() / 1000.0
+    match scene {
+        1 => paint_morph(engine, mut px, t)
+        2 => paint_diagram(engine, mut px, t)
+        _ => paint_intro(engine, mut px, t)
+    }
+}
+
+priv const INTRO_CODE: str = """
+pub fn intro(mut px: [u8], t: f32) {
+    paint_night(mut px)
+    let o = fade_in(t, 0.4, 0.8)
+    draw_text_center("Drawcula", o)
+}
+"""
+
+priv const RUST_CODE: str = """
+fn longer<'a>(x: &'a str, y: &'a str) -> &'a str {
+    if x.len() >= y.len() {
+        x
+    } else {
+        y
+    }
+}
+"""
+
+priv const BLOOD_CODE: str = """
+fn longer(x: str, y: str) -> view str {
+    if x.len() >= y.len() {
+        x
+    } else {
+        y
+    }
+}
+"""
+
+priv fn paint_intro(engine: Engine, mut px: [u8], t: f32) {
+    paint_night(mut px)
+
+    let logo_y: f32 = track([
+        key_ease(0.0, 156.0, .CubicOut),
+        key_ease(1.4, 112.0, .CubicOut)
+    ], t)
+    // First frame is the poster: the vampire is already on screen, then it rises.
+    let logo_o: f32 = 0.62 + 0.38 * fade_in(t, 0.0, 0.7)
+    draw_vampire(mut px, engine.logo, 640.0, logo_y, 132.0, logo_o)
+
+    // A falling drop from the fangs, looping slowly so the hold still feels alive.
+    let drop_t: f32 = std.f32.fract(t * 0.35)
+    let drop_y: f32 = logo_y + 46.0 + drop_t * 28.0
+    fill_circle(mut px, 640.0, drop_y, 5.0, with_alpha(BLOOD_HOT, (1.0 - drop_t) * logo_o))
+
+    let title_o: f32 = fade_in(t, 0.7, 0.7)
+    let title_y: f32 = lerp(250.0, 228.0, fade_in(t, 0.7, 0.8))
+    draw_text_center(engine.fonts, mut px, .Display, "Drawcula", 640.0, title_y, 92.0, with_alpha(CREAM, title_o))
+
+    let sub_o: f32 = fade_in(t, 1.4, 0.6)
+    draw_text_center(engine.fonts, mut px, .Sans, "animated tech videos, written in Blood", 640.0, 278.0, 26.0, with_alpha(MUTED, sub_o))
+
+    let card_o: f32 = fade_in(t, 2.3, 0.5)
+    let reveal: f32 = span(t, 2.8, 5.4, .Linear)
+    let style: CodeStyle = CodeStyle { x: 250.0, y: 332.0, w: 780.0, h: 268.0, opacity: card_o, font_size: 22.0 }
+    draw_code(engine.fonts, mut px, style, "intro.blood", "blood", INTRO_CODE, reveal, t, true)
+
+    let foot: f32 = fade_in(t, 8.6, 0.6)
+    draw_text_center(engine.fonts, mut px, .Sans, "each frame is a pure function of time", 640.0, 680.0, 20.0, with_alpha(FANG, foot))
+}
+
+priv fn paint_morph(engine: Engine, mut px: [u8], t: f32) {
+    paint_night(mut px)
+    let title_o: f32 = 0.72 + 0.28 * fade_in(t, 0.0, 0.45)
+    draw_text_center(engine.fonts, mut px, .Display, "Rust to Blood", 640.0, 78.0, 48.0, with_alpha(CREAM, title_o))
+    draw_text_center(engine.fonts, mut px, .Sans, "same function, fewer lifetimes", 640.0, 118.0, 22.0, with_alpha(MUTED, title_o))
+
+    let style: CodeStyle = CodeStyle { x: 150.0, y: 168.0, w: 980.0, h: 390.0, opacity: 0.35 + 0.65 * fade_in(t, 0.0, 0.45), font_size: 24.0 }
+
+    if t < 7.2 {
+        let reveal: f32 = span(t, 0.8, 4.6, .Linear)
+        draw_code(engine.fonts, mut px, style, "longer.rs", "rust", RUST_CODE, reveal, t, true)
+        let tag: f32 = fade_in(t, 5.6, 0.4) * fade_out(t, 6.8, 0.3)
+        draw_text_center(engine.fonts, mut px, .Sans, "Rust", 640.0, 640.0, 22.0, with_alpha(AMBER, tag))
+    } else if t < 10.0 {
+        let p: f32 = span(t, 7.2, 2.6, .Linear)
+        let title: str = if p < 0.5 { "longer.rs" } else { "longer.blood" }
+        draw_code_morph(engine.fonts, mut px, style, title, "rust", "blood", RUST_CODE, BLOOD_CODE, p)
+        draw_text_center(engine.fonts, mut px, .Sans, "lines that stay, move", 640.0, 640.0, 22.0, with_alpha(FANG, 1.0))
+    } else {
+        draw_code(engine.fonts, mut px, style, "longer.blood", "blood", BLOOD_CODE, 1.0, t, false)
+        let tag: f32 = fade_in(t, 10.0, 0.4)
+        draw_text_center(engine.fonts, mut px, .Sans, "Blood  ·  view instead of a lifetime", 640.0, 640.0, 22.0, with_alpha(MINT, tag))
+    }
+}
+
+priv fn paint_diagram(engine: Engine, mut px: [u8], t: f32) {
+    paint_night(mut px)
+    let title_o: f32 = 0.72 + 0.28 * fade_in(t, 0.0, 0.45)
+    draw_text_center(engine.fonts, mut px, .Display, "How a frame is made", 640.0, 90.0, 46.0, with_alpha(CREAM, title_o))
+
+    node(engine, mut px, 90.0, 250.0, "Scene", "Blood functions", fade_in(t, 0.6, 0.45), BLOOD)
+    node(engine, mut px, 390.0, 250.0, "Timeline", "keys and easing", fade_in(t, 1.3, 0.45), AMBER)
+    node(engine, mut px, 690.0, 250.0, "Raster", "pixels in WASM", fade_in(t, 2.0, 0.45), LILAC)
+    node(engine, mut px, 990.0, 250.0, "Player", "canvas and export", fade_in(t, 2.7, 0.45), MINT)
+
+    let a1: f32 = fade_in(t, 1.7, 0.35)
+    let a2: f32 = fade_in(t, 2.4, 0.35)
+    let a3: f32 = fade_in(t, 3.1, 0.35)
+    if a1 > 0.0 { arrow(mut px, 300.0, 310.0, 380.0, 310.0, 3.5, with_alpha(FANG, a1)) }
+    if a2 > 0.0 { arrow(mut px, 600.0, 310.0, 680.0, 310.0, 3.5, with_alpha(FANG, a2)) }
+    if a3 > 0.0 { arrow(mut px, 900.0, 310.0, 980.0, 310.0, 3.5, with_alpha(FANG, a3)) }
+
+    let note_o: f32 = fade_in(t, 3.8, 0.5)
+    fill_round_rect(mut px, 220.0, 470.0, 840.0, 120.0, 16.0, with_alpha(PANEL, note_o))
+    stroke_round_rect(mut px, 220.0, 470.0, 840.0, 120.0, 16.0, 1.5, with_alpha(LINE, note_o))
+    draw_text_center(engine.fonts, mut px, .Sans, "scrub anywhere: the picture depends only on t", 640.0, 525.0, 24.0, with_alpha(CREAM, note_o))
+    draw_text_center(engine.fonts, mut px, .Mono, "paint_scene(t) -> pixels", 640.0, 562.0, 20.0, with_alpha(MINT, note_o))
+
+    let foot: f32 = fade_in(t, 5.0, 0.5)
+    draw_text_center(engine.fonts, mut px, .Sans, "browser preview  ·  play, pause, scrub, export", 640.0, 660.0, 20.0, with_alpha(MUTED, foot))
+}
+
+priv fn node(engine: Engine, mut px: [u8], x: f32, y: f32, title: str, sub: str, o: f32, accent: Color) {
+    if o <= 0.01 { return }
+    let lift: f32 = (1.0 - o) * 18.0
+    fill_round_rect(mut px, x, y + lift, 200.0, 120.0, 16.0, with_alpha(PANEL, o))
+    stroke_round_rect(mut px, x, y + lift, 200.0, 120.0, 16.0, 1.6, with_alpha(accent, o))
+    fill_circle(mut px, x + 28.0, y + lift + 32.0, 8.0, with_alpha(accent, o))
+    let _ = draw_text(engine.fonts, mut px, .Sans, title, x + 46.0, y + lift + 40.0, 24.0, with_alpha(CREAM, o))
+    let _ = draw_text(engine.fonts, mut px, .Sans, sub, x + 22.0, y + lift + 82.0, 16.0, with_alpha(MUTED, o))
+}

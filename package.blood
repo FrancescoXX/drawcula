@@ -1,0 +1,20 @@
+Package {
+    name: "drawcula"
+    version: "0.1.0"
+    caps: []
+    deps: [
+        Dep { name: "motion", source: .Blood }
+        Dep { name: "syntax", source: .Blood }
+    ]
+    ffi: Ffi {
+        symbols: [
+            "drawcula_init"
+            "drawcula_width"
+            "drawcula_height"
+            "drawcula_scene_count"
+            "drawcula_duration_ms"
+            "drawcula_scene_name"
+            "drawcula_render"
+        ]
+    }
+}

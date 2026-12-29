@@ -1,0 +1,47 @@
+namespace drawcula
+
+@export("drawcula_init")
+pub fn drawcula_init() -> u64 {
+    std.hot.box_new(boot())
+}
+
+@export("drawcula_width")
+pub fn drawcula_width() -> u32 {
+    WIDTH
+}
+
+@export("drawcula_height")
+pub fn drawcula_height() -> u32 {
+    HEIGHT
+}
+
+@export("drawcula_scene_count")
+pub fn drawcula_scene_count() -> u32 {
+    SCENE_COUNT
+}
+
+@export("drawcula_duration_ms")
+pub fn drawcula_duration_ms(scene: u32) -> u32 {
+    scene_duration_ms(scene)
+}
+
+@export("drawcula_scene_name")
+pub fn drawcula_scene_name(scene: u32, mut out: [u8]) -> u32 {
+    copy_name(scene_name(scene), mut out)
+}
+
+priv fn copy_name(name: str, mut out: [u8]) -> u32 {
+    let n: u64 = if name.len() < out.len() { name.len() } else { out.len() }
+    for i in 0..n {
+        out[i] = name.byte(i)
+    }
+    n.to_u32()
+}
+
+@export("drawcula_render")
+pub fn drawcula_render(handle: u64, mut px: [u8], time_ms: u32, scene: u32) {
+    if px.len() < pixel_bytes() { return }
+    let engine: Engine = std.hot.box_take(handle)
+    paint_scene(engine, mut px, time_ms, scene)
+    std.hot.box_put(handle, move engine)
+}

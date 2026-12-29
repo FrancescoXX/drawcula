@@ -1,0 +1,428 @@
+namespace drawcula
+
+@derive(Copy)
+pub struct CodeStyle {
+    pub x: f32
+    pub y: f32
+    pub w: f32
+    pub h: f32
+    pub opacity: f32
+    pub font_size: f32
+}
+
+pub fn code_style(x: f32, y: f32, w: f32, h: f32) -> CodeStyle {
+    CodeStyle { x, y, w, h, opacity: 1.0, font_size: 22.0 }
+}
+
+priv fn tone_color(tone: syntax.Tone) -> Color {
+    match tone {
+        .Keyword => BLOOD_HOT
+        .StringLit => AMBER
+        .Comment => MUTED
+        .Number => FANG
+        .Type => MINT
+        .Function => LILAC
+        .Property => MINT
+        .Parameter => CREAM
+        .Variable => CREAM
+        .Constant => FANG
+        .Operator => Color { r: 232, g: 196, b: 188, a: 255 }
+        .Punctuation => Color { r: 196, g: 164, b: 168, a: 255 }
+        .Addition => MINT
+        .Deletion => BLOOD_HOT
+        .Info => LILAC
+        .Space => CREAM
+        .Plain => CREAM
+    }
+}
+
+priv fn paint_chrome(mut px: [u8], fonts: Fonts, style: CodeStyle, title: str) {
+    let o: f32 = style.opacity
+    if o <= 0.01 { return }
+    fill_round_rect(mut px, style.x + 6.0, style.y + 10.0, style.w, style.h, 18.0, with_alpha(Color { r: 0, g: 0, b: 0, a: 255 }, 0.35 * o))
+    fill_round_rect(mut px, style.x, style.y, style.w, style.h, 18.0, with_alpha(PANEL, o))
+    stroke_round_rect(mut px, style.x, style.y, style.w, style.h, 18.0, 1.6, with_alpha(LINE, o))
+    fill_rect(mut px, style.x + 1.0, style.y + 46.0, style.w - 2.0, 1.0, with_alpha(LINE, o))
+    fill_circle(mut px, style.x + 28.0, style.y + 24.0, 7.0, with_alpha(BLOOD, o))
+    fill_circle(mut px, style.x + 50.0, style.y + 24.0, 7.0, with_alpha(AMBER, o))
+    fill_circle(mut px, style.x + 72.0, style.y + 24.0, 7.0, with_alpha(MINT, o))
+    let _ = draw_text(fonts, mut px, .Sans, title, style.x + 96.0, style.y + 30.0, 16.0, with_alpha(MUTED, o))
+}
+
+priv fn visible_chars(source: str, reveal: f32) -> u64 {
+    let total: u64 = source.len()
+    if reveal >= 1.0 { return total }
+    if reveal <= 0.0 { return 0 }
+    (reveal * total.to_f32()).to_u64()
+}
+
+/// Draw a syntax-highlighted code card. `reveal` is 0..1 for the typewriter.
+pub fn draw_code(
+    fonts: Fonts,
+    mut px: [u8],
+    style: CodeStyle,
+    title: str,
+    lang: str,
+    source: str,
+    reveal: f32,
+    time: f32,
+    show_cursor: bool,
+) {
+    if style.opacity <= 0.01 { return }
+    paint_chrome(mut px, fonts, style, title)
+    let lines: Vec<str> = source.lines()
+    let limit: u64 = visible_chars(source, reveal)
+    let seen: u64 = 0
+    let lexer: syntax.Lexer = syntax.start(lang)
+    let spans: Vec<syntax.Span> = []
+    let line_h: f32 = style.font_size * 1.45
+    let left: f32 = style.x + 64.0
+    let top: f32 = style.y + 78.0
+    let char_w: f32 = text_width(.Mono, "M", style.font_size)
+    let cursor_x: f32 = left
+    let cursor_y: f32 = top
+    let drew_cursor: bool = false
+
+    for li in 0..lines.len() {
+        let line: str = lines[li].clone()
+        let y: f32 = top + li.to_f32() * line_h
+        if seen < limit || reveal >= 1.0 {
+            let num: str = line_label(li + 1)
+            let _ = draw_text(fonts, mut px, .Mono, num, style.x + 18.0, y, style.font_size * 0.82, with_alpha(MUTED, style.opacity * 0.8))
+        }
+        syntax.lex_line(mut lexer, line, mut spans)
+        let col_x: f32 = left
+        for si in 0..spans.len() {
+            let sp: syntax.Span = spans[si]
+            if seen >= limit {
+                if show_cursor && !drew_cursor {
+                    cursor_x = col_x
+                    cursor_y = y
+                    drew_cursor = true
+                }
+            } else {
+                let room: u64 = limit - seen
+                let span_len: u64 = sp.end - sp.start
+                let take: u64 = if span_len < room { span_len } else { room }
+                if take > 0 {
+                    let piece: str = line[sp.start..sp.start + take]
+                    let color: Color = with_alpha(tone_color(sp.tone), style.opacity)
+                    let adv: f32 = draw_text(fonts, mut px, .Mono, piece, col_x, y, style.font_size, color)
+                    col_x += adv
+                    seen += take
+                }
+                if take < span_len && show_cursor && !drew_cursor {
+                    cursor_x = col_x
+                    cursor_y = y
+                    drew_cursor = true
+                }
+            }
+        }
+        // Account for the newline that `lines()` strips, except after the last line.
+        if li + 1 < lines.len() {
+            if seen < limit { seen += 1 }
+        }
+        if seen >= limit && show_cursor && !drew_cursor {
+            cursor_x = col_x
+            cursor_y = y
+            drew_cursor = true
+        }
+    }
+    if show_cursor && reveal < 1.0 {
+        let blink: bool = std.f32.fract(time * 2.0) < 0.55
+        if blink {
+            fill_rect(mut px, cursor_x + 1.0, cursor_y - style.font_size + 4.0, 2.0, style.font_size, with_alpha(BLOOD_HOT, style.opacity))
+        }
+    }
+    let _ = char_w
+}
+
+priv fn line_label(n: u64) -> str {
+    if n < 10 {
+        let s: str = " "
+        s.push(digit(n))
+        s
+    } else {
+        let s: str = ""
+        s.push(digit(n / 10))
+        s.push(digit(n % 10))
+        s
+    }
+}
+
+priv fn digit(n: u64) -> str {
+    match n {
+        0 => "0"
+        1 => "1"
+        2 => "2"
+        3 => "3"
+        4 => "4"
+        5 => "5"
+        6 => "6"
+        7 => "7"
+        8 => "8"
+        _ => "9"
+    }
+}
+
+priv fn byte_str(ch: u8) -> str {
+    // ASCII only in the demo snippets.
+    match ch {
+        32 => " "
+        33 => "!"
+        34 => "\""
+        35 => "#"
+        36 => "$"
+        37 => "%"
+        38 => "&"
+        39 => "'"
+        40 => "("
+        41 => ")"
+        42 => "*"
+        43 => "+"
+        44 => ","
+        45 => "-"
+        46 => "."
+        47 => "/"
+        48 => "0"
+        49 => "1"
+        50 => "2"
+        51 => "3"
+        52 => "4"
+        53 => "5"
+        54 => "6"
+        55 => "7"
+        56 => "8"
+        57 => "9"
+        58 => ":"
+        59 => ";"
+        60 => "<"
+        61 => "="
+        62 => ">"
+        63 => "?"
+        64 => "@"
+        65 => "A"
+        66 => "B"
+        67 => "C"
+        68 => "D"
+        69 => "E"
+        70 => "F"
+        71 => "G"
+        72 => "H"
+        73 => "I"
+        74 => "J"
+        75 => "K"
+        76 => "L"
+        77 => "M"
+        78 => "N"
+        79 => "O"
+        80 => "P"
+        81 => "Q"
+        82 => "R"
+        83 => "S"
+        84 => "T"
+        85 => "U"
+        86 => "V"
+        87 => "W"
+        88 => "X"
+        89 => "Y"
+        90 => "Z"
+        91 => "["
+        92 => "\\"
+        93 => "]"
+        94 => "^"
+        95 => "_"
+        96 => "`"
+        97 => "a"
+        98 => "b"
+        99 => "c"
+        100 => "d"
+        101 => "e"
+        102 => "f"
+        103 => "g"
+        104 => "h"
+        105 => "i"
+        106 => "j"
+        107 => "k"
+        108 => "l"
+        109 => "m"
+        110 => "n"
+        111 => "o"
+        112 => "p"
+        113 => "q"
+        114 => "r"
+        115 => "s"
+        116 => "t"
+        117 => "u"
+        118 => "v"
+        119 => "w"
+        120 => "x"
+        121 => "y"
+        122 => "z"
+        123 => "{"
+        124 => "|"
+        125 => "}"
+        126 => "~"
+        _ => "?"
+    }
+}
+
+priv fn lcs_pairs(a: Vec<str>, b: Vec<str>) -> Vec<u64> {
+    // pairs packed as from_index * 1000 + to_index, in order
+    let n: u64 = a.len()
+    let m: u64 = b.len()
+    let dp: Vec<u64> = Vec.filled((n + 1) * (m + 1), 0)
+    for i in 1..=n {
+        for j in 1..=m {
+            let idx: u64 = i * (m + 1) + j
+            if a[i - 1] == b[j - 1] {
+                dp[idx] = dp[(i - 1) * (m + 1) + (j - 1)] + 1
+            } else {
+                let up: u64 = dp[(i - 1) * (m + 1) + j]
+                let left: u64 = dp[i * (m + 1) + (j - 1)]
+                dp[idx] = if up > left { up } else { left }
+            }
+        }
+    }
+    let pairs: Vec<u64> = []
+    let i: u64 = n
+    let j: u64 = m
+    while i > 0 && j > 0 {
+        if a[i - 1] == b[j - 1] {
+            pairs.push((i - 1) * 1000 + (j - 1))
+            i -= 1
+            j -= 1
+        } else if dp[(i - 1) * (m + 1) + j] >= dp[i * (m + 1) + (j - 1)] {
+            i -= 1
+        } else {
+            j -= 1
+        }
+    }
+    // reverse
+    let ordered: Vec<u64> = []
+    let k: u64 = pairs.len()
+    while k > 0 {
+        k -= 1
+        ordered.push(pairs[k])
+    }
+    ordered
+}
+
+priv fn draw_line_at(
+    fonts: Fonts,
+    mut px: [u8],
+    lang: str,
+    line: str,
+    x: f32,
+    y: f32,
+    size: f32,
+    opacity: f32,
+    line_no: u64,
+) {
+    if opacity <= 0.01 { return }
+    if line_no > 0 {
+        let num: str = line_label(line_no)
+        let _ = draw_text(fonts, mut px, .Mono, num, x - 46.0, y, size * 0.82, with_alpha(MUTED, opacity * 0.8))
+    }
+    let lexer: syntax.Lexer = syntax.start(lang)
+    let spans: Vec<syntax.Span> = []
+    syntax.lex_line(mut lexer, line, mut spans)
+    let col_x: f32 = x
+    for si in 0..spans.len() {
+        let sp: syntax.Span = spans[si]
+        if sp.end > sp.start {
+            let piece: str = line[sp.start..sp.end]
+            let adv: f32 = draw_text(fonts, mut px, .Mono, piece, col_x, y, size, with_alpha(tone_color(sp.tone), opacity))
+            col_x += adv
+        }
+    }
+}
+
+/// Morph `from_src` into `to_src`. Shared lines slide; removed lines fade out; new lines fade in.
+pub fn draw_code_morph(
+    fonts: Fonts,
+    mut px: [u8],
+    style: CodeStyle,
+    title: str,
+    from_lang: str,
+    to_lang: str,
+    from_src: str,
+    to_src: str,
+    progress: f32,
+) {
+    let p: f32 = motion.ease_at(.CubicInOut, progress)
+    paint_chrome(mut px, fonts, style, title)
+    let from_lines: Vec<str> = from_src.lines()
+    let to_lines: Vec<str> = to_src.lines()
+    let pairs: Vec<u64> = lcs_pairs(from_lines, to_lines)
+    let line_h: f32 = style.font_size * 1.45
+    let left: f32 = style.x + 64.0
+    let top: f32 = style.y + 78.0
+
+    let matched_from: Vec<bool> = Vec.filled(from_lines.len(), false)
+    let matched_to: Vec<bool> = Vec.filled(to_lines.len(), false)
+    for pi in 0..pairs.len() {
+        let packed: u64 = pairs[pi]
+        matched_from[packed / 1000] = true
+        matched_to[packed % 1000] = true
+    }
+
+    // Walk both files. Shared lines slide. Unmatched runs crossfade as replacements.
+    let fi: u64 = 0
+    let ti: u64 = 0
+    let pi: u64 = 0
+    while fi < from_lines.len() || ti < to_lines.len() {
+        let next_from: u64 = if pi < pairs.len() { pairs[pi] / 1000 } else { from_lines.len() }
+        let next_to: u64 = if pi < pairs.len() { pairs[pi] % 1000 } else { to_lines.len() }
+        if fi == next_from && ti == next_to && pi < pairs.len() {
+            let y0: f32 = top + fi.to_f32() * line_h
+            let y1: f32 = top + ti.to_f32() * line_h
+            let y: f32 = lerp(y0, y1, p)
+            let lang: str = if p < 0.5 { from_lang } else { to_lang }
+            let line_no: u64 = if p < 0.5 { fi + 1 } else { ti + 1 }
+            draw_line_at(fonts, mut px, lang, from_lines[fi].clone(), left, y, style.font_size, style.opacity, line_no)
+            fi += 1
+            ti += 1
+            pi += 1
+        } else {
+            let from_run: u64 = next_from - fi
+            let to_run: u64 = next_to - ti
+            let shared: u64 = if from_run < to_run { from_run } else { to_run }
+            for k in 0..shared {
+                let y0: f32 = top + (fi + k).to_f32() * line_h
+                let y1: f32 = top + (ti + k).to_f32() * line_h
+                let y: f32 = lerp(y0, y1, p)
+                // Old line lifts away; new line rises into the same slot.
+                // Opacity falls faster than linear so the overlap stays readable.
+                let out_o: f32 = style.opacity * (1.0 - p) * (1.0 - p)
+                let in_o: f32 = style.opacity * p * p
+                let line_no: u64 = if p < 0.5 { fi + k + 1 } else { ti + k + 1 }
+                draw_line_at(fonts, mut px, from_lang, from_lines[fi + k].clone(), left, y - p * 22.0, style.font_size, out_o, 0)
+                draw_line_at(fonts, mut px, to_lang, to_lines[ti + k].clone(), left, y + (1.0 - p) * 22.0, style.font_size, in_o, 0)
+                let num: str = line_label(line_no)
+                let _ = draw_text(fonts, mut px, .Mono, num, left - 46.0, y, style.font_size * 0.82, with_alpha(MUTED, style.opacity * 0.8))
+            }
+            for k in shared..from_run {
+                let y: f32 = top + (fi + k).to_f32() * line_h - p * 14.0
+                draw_line_at(fonts, mut px, from_lang, from_lines[fi + k].clone(), left, y, style.font_size, style.opacity * (1.0 - p), fi + k + 1)
+            }
+            for k in shared..to_run {
+                let y: f32 = top + (ti + k).to_f32() * line_h + (1.0 - p) * 14.0
+                draw_line_at(fonts, mut px, to_lang, to_lines[ti + k].clone(), left, y, style.font_size, style.opacity * p, ti + k + 1)
+            }
+            fi = next_from
+            ti = next_to
+        }
+    }
+    let _ = matched_from
+    let _ = matched_to
+}
+
+test "lcs keeps shared lines" {
+    let a: Vec<str> = ["alpha", "keep", "omega"]
+    let b: Vec<str> = ["keep", "omega", "new"]
+    let pairs: Vec<u64> = lcs_pairs(a, b)
+    assert pairs.len() == 2
+    assert pairs[0] == 1 * 1000 + 0
+    assert pairs[1] == 2 * 1000 + 1
+}
