@@ -1,0 +1,52 @@
+namespace drawcula
+
+/// A camera looks at a world point. `zoom` 1 is the full 1280x720 frame.
+@derive(Copy)
+pub struct Camera {
+    pub zoom: f32
+    pub focus_x: f32
+    pub focus_y: f32
+}
+
+pub fn camera_still() -> Camera {
+    Camera { zoom: 1.0, focus_x: 640.0, focus_y: 360.0 }
+}
+
+pub fn camera(zoom: f32, focus_x: f32, focus_y: f32) -> Camera {
+    let z: f32 = if zoom < 0.05 { 0.05 } else { zoom }
+    Camera { zoom: z, focus_x, focus_y }
+}
+
+/// Ease from one camera to another. `u` is 0..1 before easing.
+pub fn camera_lerp(a: Camera, b: Camera, u: f32) -> Camera {
+    let e: f32 = motion.ease_at(.CubicInOut, std.f32.clamp(u, 0.0, 1.0))
+    Camera {
+        zoom: lerp(a.zoom, b.zoom, e)
+        focus_x: lerp(a.focus_x, b.focus_x, e)
+        focus_y: lerp(a.focus_y, b.focus_y, e)
+    }
+}
+
+pub fn cam_x(cam: Camera, x: f32) -> f32 {
+    (x - cam.focus_x) * cam.zoom + 640.0
+}
+
+pub fn cam_y(cam: Camera, y: f32) -> f32 {
+    (y - cam.focus_y) * cam.zoom + 360.0
+}
+
+pub fn cam_len(cam: Camera, n: f32) -> f32 {
+    n * cam.zoom
+}
+
+/// Scale a code card so the camera zoom redraws the text larger, not blurrier.
+pub fn cam_code(cam: Camera, style: CodeStyle) -> CodeStyle {
+    CodeStyle {
+        x: cam_x(cam, style.x)
+        y: cam_y(cam, style.y)
+        w: cam_len(cam, style.w)
+        h: cam_len(cam, style.h)
+        opacity: style.opacity
+        font_size: cam_len(cam, style.font_size)
+    }
+}

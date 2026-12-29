@@ -1,0 +1,41 @@
+namespace drawcula
+
+// Groups and arrows.
+// A group is an origin, an opacity, and a scale.
+// Children use local coordinates, so the whole node can fade and slide as one.
+
+pub fn paint_groups(engine: Engine, mut px: [u8], t: f32) {
+    paint_night(mut px)
+    draw_text_center(engine.fonts, mut px, .Display, "Groups", 640.0, 84.0, 46.0, with_alpha(CREAM, fade_in(t, 0.05, 0.4)))
+
+    let a: Group = node_group(t, 0.4, 150.0)
+    let b: Group = node_group(t, 1.1, 500.0)
+    let c: Group = node_group(t, 1.8, 850.0)
+    paint_node(engine, mut px, a, "Scene", "your functions", BLOOD)
+    paint_node(engine, mut px, b, "WASM", "one frame buffer", LILAC)
+    paint_node(engine, mut px, c, "Player", "canvas", MINT)
+
+    let arrow_o: f32 = fade_in(t, 2.5, 0.4)
+    if arrow_o > 0.01 {
+        arrow(mut px, 360.0, 330.0, 490.0, 330.0, 3.5, with_alpha(FANG, arrow_o))
+        arrow(mut px, 710.0, 330.0, 840.0, 330.0, 3.5, with_alpha(FANG, arrow_o))
+    }
+
+    let note: f32 = fade_in(t, 3.2, 0.45)
+    draw_text_center(engine.fonts, mut px, .Sans, "move the group, and the label moves with it", 640.0, 560.0, 24.0, with_alpha(MUTED, note))
+}
+
+priv fn node_group(t: f32, start: f32, x: f32) -> Group {
+    let o: f32 = fade_in(t, start, 0.45)
+    let y: f32 = lerp(300.0, 250.0, o)
+    group_fade(group(x, y), o)
+}
+
+priv fn paint_node(engine: Engine, mut px: [u8], g: Group, title: str, sub: str, accent: Color) {
+    if g.opacity <= 0.01 { return }
+    fill_round_rect(mut px, group_x(g, 0.0), group_y(g, 0.0), group_len(g, 210.0), group_len(g, 130.0), 16.0, group_color(g, PANEL))
+    stroke_round_rect(mut px, group_x(g, 0.0), group_y(g, 0.0), group_len(g, 210.0), group_len(g, 130.0), 16.0, 1.6, group_color(g, accent))
+    fill_circle(mut px, group_x(g, 28.0), group_y(g, 36.0), 8.0, group_color(g, accent))
+    let _ = draw_text(engine.fonts, mut px, .Sans, title, group_x(g, 48.0), group_y(g, 44.0), 24.0, group_color(g, CREAM))
+    let _ = draw_text(engine.fonts, mut px, .Sans, sub, group_x(g, 24.0), group_y(g, 92.0), 16.0, group_color(g, MUTED))
+}

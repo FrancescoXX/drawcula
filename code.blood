@@ -14,7 +14,7 @@ pub fn code_style(x: f32, y: f32, w: f32, h: f32) -> CodeStyle {
     CodeStyle { x, y, w, h, opacity: 1.0, font_size: 22.0 }
 }
 
-priv fn tone_color(tone: syntax.Tone) -> Color {
+pub fn tone_color(tone: syntax.Tone) -> Color {
     match tone {
         .Keyword => BLOOD_HOT
         .StringLit => AMBER
@@ -36,17 +36,18 @@ priv fn tone_color(tone: syntax.Tone) -> Color {
     }
 }
 
-priv fn paint_chrome(mut px: [u8], fonts: Fonts, style: CodeStyle, title: str) {
+priv fn paint_chrome(mut px: [u8], fonts: Fonts, style: CodeStyle, title: str, theme: u32) {
     let o: f32 = style.opacity
     if o <= 0.01 { return }
-    fill_round_rect(mut px, style.x + 6.0, style.y + 10.0, style.w, style.h, 18.0, with_alpha(Color { r: 0, g: 0, b: 0, a: 255 }, 0.35 * o))
-    fill_round_rect(mut px, style.x, style.y, style.w, style.h, 18.0, with_alpha(PANEL, o))
-    stroke_round_rect(mut px, style.x, style.y, style.w, style.h, 18.0, 1.6, with_alpha(LINE, o))
-    fill_rect(mut px, style.x + 1.0, style.y + 46.0, style.w - 2.0, 1.0, with_alpha(LINE, o))
+    let shadow: f32 = if theme_clamp(theme) == 2 { 0.12 } else { 0.35 }
+    fill_round_rect(mut px, style.x + 6.0, style.y + 10.0, style.w, style.h, 18.0, with_alpha(Color { r: 0, g: 0, b: 0, a: 255 }, shadow * o))
+    fill_round_rect(mut px, style.x, style.y, style.w, style.h, 18.0, with_alpha(theme_panel(theme), o))
+    stroke_round_rect(mut px, style.x, style.y, style.w, style.h, 18.0, 1.6, with_alpha(theme_line(theme), o))
+    fill_rect(mut px, style.x + 1.0, style.y + 46.0, style.w - 2.0, 1.0, with_alpha(theme_line(theme), o))
     fill_circle(mut px, style.x + 28.0, style.y + 24.0, 7.0, with_alpha(BLOOD, o))
     fill_circle(mut px, style.x + 50.0, style.y + 24.0, 7.0, with_alpha(AMBER, o))
     fill_circle(mut px, style.x + 72.0, style.y + 24.0, 7.0, with_alpha(MINT, o))
-    let _ = draw_text(fonts, mut px, .Sans, title, style.x + 96.0, style.y + 30.0, 16.0, with_alpha(MUTED, o))
+    let _ = draw_text(fonts, mut px, .Sans, title, style.x + 96.0, style.y + 30.0, 16.0, with_alpha(theme_muted(theme), o))
 }
 
 priv fn visible_chars(source: str, reveal: f32) -> u64 {
@@ -68,12 +69,45 @@ pub fn draw_code(
     time: f32,
     show_cursor: bool,
 ) {
+    draw_code_theme(fonts, mut px, style, title, lang, source, reveal, time, show_cursor, 0)
+}
+
+/// Same as `draw_code`, with a Studio theme. 0 vampire, 1 crypt, 2 parchment.
+pub fn draw_code_theme(
+    fonts: Fonts,
+    mut px: [u8],
+    style: CodeStyle,
+    title: str,
+    lang: str,
+    source: str,
+    reveal: f32,
+    time: f32,
+    show_cursor: bool,
+    theme: u32,
+) {
+    draw_code_fx(fonts, mut px, style, title, lang, source, reveal, time, show_cursor, theme, 0)
+}
+
+pub fn draw_code_fx(
+    fonts: Fonts,
+    mut px: [u8],
+    style: CodeStyle,
+    title: str,
+    lang: str,
+    source: str,
+    reveal: f32,
+    time: f32,
+    show_cursor: bool,
+    theme: u32,
+    glow: u32,
+) {
     if style.opacity <= 0.01 { return }
-    paint_chrome(mut px, fonts, style, title)
+    paint_chrome(mut px, fonts, style, title, theme)
     let lines: Vec<str> = source.lines()
     let limit: u64 = visible_chars(source, reveal)
     let seen: u64 = 0
     let lexer: syntax.Lexer = syntax.start(lang)
+    let go_block: bool = false
     let spans: Vec<syntax.Span> = []
     let line_h: f32 = style.font_size * 1.45
     let left: f32 = style.x + 64.0
@@ -88,9 +122,13 @@ pub fn draw_code(
         let y: f32 = top + li.to_f32() * line_h
         if seen < limit || reveal >= 1.0 {
             let num: str = line_label(li + 1)
-            let _ = draw_text(fonts, mut px, .Mono, num, style.x + 18.0, y, style.font_size * 0.82, with_alpha(MUTED, style.opacity * 0.8))
+            let _ = draw_text(fonts, mut px, .Mono, num, style.x + 18.0, y, style.font_size * 0.82, with_alpha(theme_muted(theme), style.opacity * 0.8))
         }
-        syntax.lex_line(mut lexer, line, mut spans)
+        if is_go(lang) {
+            go_block = lex_go_line(line, go_block, mut spans)
+        } else {
+            syntax.lex_line(mut lexer, line, mut spans)
+        }
         let col_x: f32 = left
         for si in 0..spans.len() {
             let sp: syntax.Span = spans[si]
@@ -106,7 +144,11 @@ pub fn draw_code(
                 let take: u64 = if span_len < room { span_len } else { room }
                 if take > 0 {
                     let piece: str = line[sp.start..sp.start + take]
-                    let color: Color = with_alpha(tone_color(sp.tone), style.opacity)
+                    let tone: Color = theme_tone(theme, sp.tone)
+                    if glow == 1 && (sp.tone is .Keyword || sp.tone is .Function) {
+                        paint_token_glow(fonts, mut px, piece, col_x, y, style.font_size, tone, style.opacity)
+                    }
+                    let color: Color = with_alpha(tone, style.opacity)
                     let adv: f32 = draw_text(fonts, mut px, .Mono, piece, col_x, y, style.font_size, color)
                     col_x += adv
                     seen += take
@@ -318,24 +360,261 @@ priv fn draw_line_at(
     size: f32,
     opacity: f32,
     line_no: u64,
+    theme: u32,
 ) {
     if opacity <= 0.01 { return }
     if line_no > 0 {
         let num: str = line_label(line_no)
-        let _ = draw_text(fonts, mut px, .Mono, num, x - 46.0, y, size * 0.82, with_alpha(MUTED, opacity * 0.8))
+        let _ = draw_text(fonts, mut px, .Mono, num, x - 46.0, y, size * 0.82, with_alpha(theme_muted(theme), opacity * 0.8))
     }
-    let lexer: syntax.Lexer = syntax.start(lang)
     let spans: Vec<syntax.Span> = []
-    syntax.lex_line(mut lexer, line, mut spans)
+    if is_go(lang) {
+        let _ = lex_go_line(line, false, mut spans)
+    } else {
+        let lexer: syntax.Lexer = syntax.start(lang)
+        syntax.lex_line(mut lexer, line, mut spans)
+    }
     let col_x: f32 = x
     for si in 0..spans.len() {
         let sp: syntax.Span = spans[si]
         if sp.end > sp.start {
             let piece: str = line[sp.start..sp.end]
-            let adv: f32 = draw_text(fonts, mut px, .Mono, piece, col_x, y, size, with_alpha(tone_color(sp.tone), opacity))
+            let adv: f32 = draw_text(fonts, mut px, .Mono, piece, col_x, y, size, with_alpha(theme_tone(theme, sp.tone), opacity))
             col_x += adv
         }
     }
+}
+
+/// Draw a code card and spotlight one line. Other lines dim by `dim` (0 keeps them, 1 hides them).
+pub fn draw_code_spotlight(
+    fonts: Fonts,
+    mut px: [u8],
+    style: CodeStyle,
+    title: str,
+    lang: str,
+    source: str,
+    focus_line: u64,
+    dim: f32,
+) {
+    if style.opacity <= 0.01 { return }
+    paint_chrome(mut px, fonts, style, title, 0)
+    let lines: Vec<str> = source.lines()
+    let lexer: syntax.Lexer = syntax.start(lang)
+    let go_block: bool = false
+    let spans: Vec<syntax.Span> = []
+    let line_h: f32 = style.font_size * 1.45
+    let left: f32 = style.x + 64.0
+    let top: f32 = style.y + 78.0
+    let dim_amt: f32 = std.f32.clamp(dim, 0.0, 1.0)
+
+    for li in 0..lines.len() {
+        let line: str = lines[li].clone()
+        let y: f32 = top + li.to_f32() * line_h
+        let focused: bool = li + 1 == focus_line
+        let line_o: f32 = if focused { style.opacity } else { style.opacity * (1.0 - dim_amt * 0.72) }
+        if focused && dim_amt > 0.01 {
+            fill_round_rect(mut px, style.x + 12.0, y - style.font_size + 2.0, style.w - 24.0, line_h, 8.0, with_alpha(BLOOD, 0.22 * style.opacity * dim_amt))
+        }
+        let num: str = line_label(li + 1)
+        let _ = draw_text(fonts, mut px, .Mono, num, style.x + 18.0, y, style.font_size * 0.82, with_alpha(MUTED, line_o * 0.8))
+        if is_go(lang) {
+            go_block = lex_go_line(line, go_block, mut spans)
+        } else {
+            syntax.lex_line(mut lexer, line, mut spans)
+        }
+        let col_x: f32 = left
+        for si in 0..spans.len() {
+            let sp: syntax.Span = spans[si]
+            if sp.end > sp.start {
+                let piece: str = line[sp.start..sp.end]
+                let adv: f32 = draw_text(fonts, mut px, .Mono, piece, col_x, y, style.font_size, with_alpha(tone_color(sp.tone), line_o))
+                col_x += adv
+            }
+        }
+    }
+}
+
+struct Token {
+    text: str
+    x: f32
+    y: f32
+    tone: syntax.Tone
+}
+
+/// Token morph when both snippets stay small. Falls back to the line morph.
+pub fn draw_code_morph_tokens(
+    fonts: Fonts,
+    mut px: [u8],
+    style: CodeStyle,
+    title: str,
+    from_lang: str,
+    to_lang: str,
+    from_src: str,
+    to_src: str,
+    progress: f32,
+) {
+    draw_code_morph_tokens_theme(fonts, mut px, style, title, from_lang, to_lang, from_src, to_src, progress, 0)
+}
+
+pub fn draw_code_morph_tokens_theme(
+    fonts: Fonts,
+    mut px: [u8],
+    style: CodeStyle,
+    title: str,
+    from_lang: str,
+    to_lang: str,
+    from_src: str,
+    to_src: str,
+    progress: f32,
+    theme: u32,
+) {
+    draw_code_morph_fx(fonts, mut px, style, title, from_lang, to_lang, from_src, to_src, progress, theme, 0)
+}
+
+pub fn draw_code_morph_fx(
+    fonts: Fonts,
+    mut px: [u8],
+    style: CodeStyle,
+    title: str,
+    from_lang: str,
+    to_lang: str,
+    from_src: str,
+    to_src: str,
+    progress: f32,
+    theme: u32,
+    glow: u32,
+) {
+    let from_toks: Vec<Token> = collect_tokens(from_lang, from_src, style)
+    let to_toks: Vec<Token> = collect_tokens(to_lang, to_src, style)
+    if from_toks.len() == 0 || to_toks.len() == 0 || from_toks.len() > 240 || to_toks.len() > 240 {
+        draw_code_morph(fonts, mut px, style, title, from_lang, to_lang, from_src, to_src, progress)
+        return
+    }
+    let raw: f32 = std.f32.clamp(progress, 0.0, 1.0)
+    // Removed tokens leave first, shared tokens glide, new tokens arrive last.
+    let out_u: f32 = std.f32.clamp(raw / 0.42, 0.0, 1.0)
+    let move_u: f32 = std.f32.clamp((raw - 0.16) / 0.68, 0.0, 1.0)
+    let in_u: f32 = std.f32.clamp((raw - 0.55) / 0.45, 0.0, 1.0)
+    let out_p: f32 = motion.ease_at(.CubicIn, out_u)
+    let move_p: f32 = motion.ease_at(.CubicInOut, move_u)
+    let in_p: f32 = motion.ease_at(.CubicOut, in_u)
+    paint_chrome(mut px, fonts, style, title, theme)
+    let pairs: Vec<u64> = token_pairs(from_toks, to_toks)
+    let matched_from: Vec<bool> = Vec.filled(from_toks.len(), false)
+    let matched_to: Vec<bool> = Vec.filled(to_toks.len(), false)
+    for pi in 0..pairs.len() {
+        let packed: u64 = pairs[pi]
+        let fi: u64 = packed / 1000
+        let ti: u64 = packed % 1000
+        matched_from[fi] = true
+        matched_to[ti] = true
+        let a: Token = from_toks[fi]
+        let b: Token = to_toks[ti]
+        let x: f32 = lerp(a.x, b.x, move_p)
+        let y: f32 = lerp(a.y, b.y, move_p)
+        let tone: syntax.Tone = if move_p < 0.5 { a.tone } else { b.tone }
+        let color: Color = theme_tone(theme, tone)
+        if glow == 1 && (tone is .Keyword || tone is .Function) {
+            paint_token_glow(fonts, mut px, b.text, x, y, style.font_size, color, style.opacity)
+        }
+        let _ = draw_text(fonts, mut px, .Mono, b.text, x, y, style.font_size, with_alpha(color, style.opacity))
+    }
+    for i in 0..from_toks.len() {
+        if !matched_from[i] {
+            let tok: Token = from_toks[i]
+            let o: f32 = style.opacity * (1.0 - out_p)
+            let _ = draw_text(fonts, mut px, .Mono, tok.text, tok.x, tok.y - out_p * 12.0, style.font_size, with_alpha(theme_tone(theme, tok.tone), o))
+        }
+    }
+    for i in 0..to_toks.len() {
+        if !matched_to[i] {
+            let tok: Token = to_toks[i]
+            let o: f32 = style.opacity * in_p
+            let color: Color = theme_tone(theme, tok.tone)
+            if glow == 1 {
+                paint_token_glow(fonts, mut px, tok.text, tok.x, tok.y + (1.0 - in_p) * 12.0, style.font_size, color, o)
+            }
+            let _ = draw_text(fonts, mut px, .Mono, tok.text, tok.x, tok.y + (1.0 - in_p) * 12.0, style.font_size, with_alpha(color, o))
+        }
+    }
+}
+
+priv fn paint_token_glow(fonts: Fonts, mut px: [u8], text: str, x: f32, y: f32, size: f32, color: Color, opacity: f32) {
+    if opacity <= 0.02 { return }
+    let halo: Color = with_alpha(color, 0.22 * opacity)
+    let _ = draw_text(fonts, mut px, .Mono, text, x - 1.4, y, size, halo)
+    let _ = draw_text(fonts, mut px, .Mono, text, x + 1.4, y, size, halo)
+    let _ = draw_text(fonts, mut px, .Mono, text, x, y - 1.2, size, halo)
+    let _ = draw_text(fonts, mut px, .Mono, text, x, y + 1.2, size, halo)
+}
+
+priv fn collect_tokens(lang: str, source: str, style: CodeStyle) -> Vec<Token> {
+    let lines: Vec<str> = source.lines()
+    let lexer: syntax.Lexer = syntax.start(lang)
+    let go_block: bool = false
+    let spans: Vec<syntax.Span> = []
+    let out: Vec<Token> = []
+    let line_h: f32 = style.font_size * 1.45
+    let left: f32 = style.x + 64.0
+    let top: f32 = style.y + 78.0
+    for li in 0..lines.len() {
+        let line: str = lines[li].clone()
+        if is_go(lang) {
+            go_block = lex_go_line(line, go_block, mut spans)
+        } else {
+            syntax.lex_line(mut lexer, line, mut spans)
+        }
+        let y: f32 = top + li.to_f32() * line_h
+        for si in 0..spans.len() {
+            let sp: syntax.Span = spans[si]
+            if sp.end > sp.start && !(sp.tone is .Space) {
+                let prefix: str = line[0..sp.start]
+                let x: f32 = left + text_width(.Mono, prefix, style.font_size)
+                let piece: str = line[sp.start..sp.end]
+                out.push(Token { text: piece.clone(), x, y, tone: sp.tone })
+            }
+        }
+    }
+    out
+}
+
+priv fn token_pairs(a: Vec<Token>, b: Vec<Token>) -> Vec<u64> {
+    let n: u64 = a.len()
+    let m: u64 = b.len()
+    let dp: Vec<u64> = Vec.filled((n + 1) * (m + 1), 0)
+    for i in 1..=n {
+        for j in 1..=m {
+            let idx: u64 = i * (m + 1) + j
+            if a[i - 1].text == b[j - 1].text {
+                dp[idx] = dp[(i - 1) * (m + 1) + (j - 1)] + 1
+            } else {
+                let up: u64 = dp[(i - 1) * (m + 1) + j]
+                let left: u64 = dp[i * (m + 1) + (j - 1)]
+                dp[idx] = if up > left { up } else { left }
+            }
+        }
+    }
+    let pairs: Vec<u64> = []
+    let i: u64 = n
+    let j: u64 = m
+    while i > 0 && j > 0 {
+        if a[i - 1].text == b[j - 1].text {
+            pairs.push((i - 1) * 1000 + (j - 1))
+            i -= 1
+            j -= 1
+        } else if dp[(i - 1) * (m + 1) + j] >= dp[i * (m + 1) + (j - 1)] {
+            i -= 1
+        } else {
+            j -= 1
+        }
+    }
+    let ordered: Vec<u64> = []
+    let k: u64 = pairs.len()
+    while k > 0 {
+        k -= 1
+        ordered.push(pairs[k])
+    }
+    ordered
 }
 
 /// Morph `from_src` into `to_src`. Shared lines slide; removed lines fade out; new lines fade in.
@@ -351,7 +630,7 @@ pub fn draw_code_morph(
     progress: f32,
 ) {
     let p: f32 = motion.ease_at(.CubicInOut, progress)
-    paint_chrome(mut px, fonts, style, title)
+    paint_chrome(mut px, fonts, style, title, 0)
     let from_lines: Vec<str> = from_src.lines()
     let to_lines: Vec<str> = to_src.lines()
     let pairs: Vec<u64> = lcs_pairs(from_lines, to_lines)
@@ -380,7 +659,7 @@ pub fn draw_code_morph(
             let y: f32 = lerp(y0, y1, p)
             let lang: str = if p < 0.5 { from_lang } else { to_lang }
             let line_no: u64 = if p < 0.5 { fi + 1 } else { ti + 1 }
-            draw_line_at(fonts, mut px, lang, from_lines[fi].clone(), left, y, style.font_size, style.opacity, line_no)
+            draw_line_at(fonts, mut px, lang, from_lines[fi].clone(), left, y, style.font_size, style.opacity, line_no, 0)
             fi += 1
             ti += 1
             pi += 1
@@ -397,18 +676,18 @@ pub fn draw_code_morph(
                 let out_o: f32 = style.opacity * (1.0 - p) * (1.0 - p)
                 let in_o: f32 = style.opacity * p * p
                 let line_no: u64 = if p < 0.5 { fi + k + 1 } else { ti + k + 1 }
-                draw_line_at(fonts, mut px, from_lang, from_lines[fi + k].clone(), left, y - p * 22.0, style.font_size, out_o, 0)
-                draw_line_at(fonts, mut px, to_lang, to_lines[ti + k].clone(), left, y + (1.0 - p) * 22.0, style.font_size, in_o, 0)
+                draw_line_at(fonts, mut px, from_lang, from_lines[fi + k].clone(), left, y - p * 22.0, style.font_size, out_o, 0, 0)
+                draw_line_at(fonts, mut px, to_lang, to_lines[ti + k].clone(), left, y + (1.0 - p) * 22.0, style.font_size, in_o, 0, 0)
                 let num: str = line_label(line_no)
                 let _ = draw_text(fonts, mut px, .Mono, num, left - 46.0, y, style.font_size * 0.82, with_alpha(MUTED, style.opacity * 0.8))
             }
             for k in shared..from_run {
                 let y: f32 = top + (fi + k).to_f32() * line_h - p * 14.0
-                draw_line_at(fonts, mut px, from_lang, from_lines[fi + k].clone(), left, y, style.font_size, style.opacity * (1.0 - p), fi + k + 1)
+                draw_line_at(fonts, mut px, from_lang, from_lines[fi + k].clone(), left, y, style.font_size, style.opacity * (1.0 - p), fi + k + 1, 0)
             }
             for k in shared..to_run {
                 let y: f32 = top + (ti + k).to_f32() * line_h + (1.0 - p) * 14.0
-                draw_line_at(fonts, mut px, to_lang, to_lines[ti + k].clone(), left, y, style.font_size, style.opacity * p, ti + k + 1)
+                draw_line_at(fonts, mut px, to_lang, to_lines[ti + k].clone(), left, y, style.font_size, style.opacity * p, ti + k + 1, 0)
             }
             fi = next_from
             ti = next_to
@@ -425,4 +704,12 @@ test "lcs keeps shared lines" {
     assert pairs.len() == 2
     assert pairs[0] == 1 * 1000 + 0
     assert pairs[1] == 2 * 1000 + 1
+}
+
+test "token morph keeps shared words" {
+    let style: CodeStyle = code_style(0.0, 0.0, 400.0, 200.0)
+    let from_toks: Vec<Token> = collect_tokens("rust", "fn longer() {\n    x\n}\n", style)
+    let to_toks: Vec<Token> = collect_tokens("blood", "fn longer() {\n    y\n}\n", style)
+    let pairs: Vec<u64> = token_pairs(from_toks, to_toks)
+    assert pairs.len() >= 4
 }

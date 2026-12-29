@@ -1,68 +1,112 @@
 # Drawcula
 
-![Drawcula vampire logo](docs/vampire.png)
+![Studio typing a Rust snippet, then morphing it into Blood](docs/studio.gif)
 
-![Rust snippet typing in, then morphing into Blood](docs/hero.gif)
+[![License: MIT](https://img.shields.io/badge/License-MIT-c41e3a.svg)](LICENSE)
+[![CI](https://github.com/FrancescoXX/drawcula/actions/workflows/ci.yml/badge.svg)](https://github.com/FrancescoXX/drawcula/actions/workflows/ci.yml)
+[![Blood 0.0.26](https://img.shields.io/badge/Blood-0.0.26-1a0c12.svg)](https://blood-lang.org/)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-c41e3a.svg)](CONTRIBUTING.md)
 
-Animated technical videos, written in [Blood](https://blood-lang.org/).
+**Paste code. Get a video. Written in Blood.**
 
-Drawcula is a small library for code walkthroughs, diagrams, and explainers. You write a scene in Blood. The compiler turns it into WebAssembly. A browser player previews it, scrubs it, and exports a video. The name is Draw + Dracula.
+Drawcula turns code snippets into animated videos. Open Studio, paste a snippet, and the player types it, morphs it into the next snippet, and exports a WebM. No Blood knowledge and no recompile are required for that path.
 
-Blood is pre-alpha. Drawcula v0.1 is a working demo on top of that, not a finished studio.
+You can also write a scene in [Blood](https://blood-lang.org/). The compiler turns it into WebAssembly, and the same player previews it.
+
+Blood is pre-alpha. Drawcula is a working demo on top of that, not a finished studio.
 
 ## Run it
 
-You need the Blood compiler and `wasm-ld`.
+You need the Blood compiler 0.0.26 and `wasm-ld`.
 
 ```sh
-curl -fsSLO https://github.com/anomalyco/blood/raw/HEAD/tools/install/install.sh && sh install.sh
+curl -fsSLO https://raw.githubusercontent.com/anomalyco/blood/HEAD/tools/install/install.sh
+sh install.sh --version 0.0.26
 export PATH="$HOME/.blood/bin:$PATH"
 sh run.sh
 ```
 
 Then open http://127.0.0.1:8080/
 
-`run.sh` builds `web/drawcula.wasm` and serves the player. Space plays or pauses. The slider scrubs. Export writes a WebM in the browser.
+`run.sh` builds `web/drawcula.wasm` and serves the player. Studio is the first screen. Space plays or pauses. The slider scrubs. Export writes a WebM in the browser.
 
-## A scene
+## Studio
 
-A frame is a pure function of time. The player asks for pixels at `t`, and the same `t` always paints the same picture.
+Studio keeps the Blood renderer and sends your snippets to it as runtime text.
+
+- Steps: paste code, pick a language, set the filename on the card, then add, remove, or reorder steps
+- Languages: Blood, Rust, JavaScript, TypeScript, Python, and Go
+- Themes: Vampire, Crypt, and Parchment
+- Duration per step, and whether the first snippet types in or appears at once
+- 16:9, or 9:16 for Shorts
+- Optional glow, blood-drip transitions, and embers
+- Presets: Rust to Blood, before/after refactor, bug fix, and Hello World in 5 languages
+- The setup is saved in the address bar and in local storage, so a link can reopen it
+
+## Examples
+
+The Examples tab is a gallery. Basics teach one idea each. Showcase scenes are the ones to play on stream. View source shows the Blood file that paints the selected scene.
+
+| Scene | What it teaches |
+| --- | --- |
+| Hello text | A frame is a function of time |
+| Shapes and easing | Rectangles, circles, lines, arrows |
+| Typing code | A typewriter reveal, plus the other languages |
+| Token morph | Shared tokens glide, the rest fade |
+| Camera and spotlight | Zoom into a line, then pull back |
+| Groups and arrows | A diagram node moves as one piece |
+| Blood to WASM | How a scene becomes a frame |
+| Title sequence | The vampire title card |
+
+![Tokens glide from Rust to Blood](docs/token-morph.gif)
+
+![Camera zooms onto one line, then pulls back](docs/camera-zoom.gif)
+
+![How a Blood program becomes a frame](docs/showcase-wasm.png)
+
+![Vampire title sequence](docs/showcase-title.png)
+
+## Write your first scene in 5 minutes
+
+1. Run `sh run.sh` and open the Examples tab.
+2. Open `examples/01-hello.blood`. A scene is a function of time. The same `t` always paints the same frame.
+3. Change the title string, save the file, and run `sh run.sh` again. Example scenes are compiled into the WebAssembly module.
+4. To add a new scene, copy that file, give the paint function a new name, and wire it in `scenes.blood`. [CONTRIBUTING.md](CONTRIBUTING.md) has the checklist.
 
 ```blood
-pub fn paint_intro(engine: Engine, mut px: [u8], t: f32) {
+pub fn paint_hello(engine: Engine, mut px: [u8], t: f32) {
     paint_night(mut px)
-    let title_o: f32 = fade_in(t, 0.7, 0.7)
-    draw_text_center(engine.fonts, mut px, .Display, "Drawcula", 640.0, 228.0, 92.0, with_alpha(CREAM, title_o))
-    let style: CodeStyle = code_style(250.0, 332.0, 780.0, 268.0)
-    let reveal: f32 = span(t, 2.8, 5.4, .Linear)
-    draw_code(engine.fonts, mut px, style, "intro.blood", "blood", INTRO_CODE, reveal, t, true)
+    let o: f32 = fade_in(t, 0.15, 0.7)
+    draw_text_center(engine.fonts, mut px, .Display, "Hello, Drawcula", 640.0, 318.0, 72.0, with_alpha(CREAM, o))
 }
 ```
 
-The three demos live in `scenes.blood`:
+If you only want a video of code, stay in Studio and skip this section.
 
-- **intro** — the Drawcula title, the vampire logo, and a code card that types itself in
-- **morph** — a Rust function that types in, then morphs into the equivalent Blood function
-- **diagram** — boxes, arrows, and a note, keyed on a timeline
+## What v0.2 does
 
-## What v0.1 does
-
-- Code blocks with syntax highlighting for Blood and Rust, a typewriter reveal, and a line morph: lines that stay move, removed lines fade out, new lines fade in
-- Text, rectangles, circles, lines, and arrows
-- Keyframed position, opacity, scale, and color, with easing
-- A browser player: play, pause, scrub, and Export
+- Studio playback from pasted snippets, with typing and token morphs
+- Code cards with highlighting for Blood, Rust, JavaScript, TypeScript, Python, and Go
+- Token morph, with a line morph fallback for very large snippets
+- Camera zoom, pan, and line spotlight
+- Groups for diagrams
+- A browser player: gallery, source panel, play, pause, scrub, and Export
 - Export uses WebCodecs (VP8) into a WebM file. If WebCodecs is missing, it falls back to MediaRecorder
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) for setup on WSL, Linux, and macOS, and for how to add a scene or a highlighter language. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Security reports go through [SECURITY.md](SECURITY.md).
 
 ## Roadmap
 
-**0.2** — more languages in the highlighter, a camera, and groups so a diagram can move as one piece.
-
 **0.3** — audio cues, a CLI that renders frames without the player, and scene templates for talks and READMEs.
+
+**0.4** — a timeline editor for Studio, and captions burned into the exported video.
 
 ## License
 
-MIT. Free for everyone. See [LICENSE](LICENSE).
+MIT. Free for everyone. Copyright 2026 Francesco Ciulla. See [LICENSE](LICENSE).
 
-The vampire logo is the Twemoji graphic for U+1F9DB, copyright Twitter, Inc and other contributors, licensed under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source: [jdecked/twemoji](https://github.com/jdecked/twemoji). The SVG is in `assets/twemoji/1f9db.svg`; the intro frame uses a raster of that file.
+The vampire logo is the Twemoji graphic for U+1F9DB, copyright Twitter, Inc and other contributors, licensed under [CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/). Source: [jdecked/twemoji](https://github.com/jdecked/twemoji). The SVG is in `assets/twemoji/1f9db.svg`. See [NOTICE](NOTICE).
 
 Glyph atlases are baked from JetBrains Mono and Inter, both under the SIL Open Font License. See [NOTICE](NOTICE).

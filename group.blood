@@ -1,0 +1,39 @@
+namespace drawcula
+
+/// A group moves, scales, and fades its children together.
+/// Child coordinates are local to the group's origin.
+@derive(Copy)
+pub struct Group {
+    pub x: f32
+    pub y: f32
+    pub opacity: f32
+    pub scale: f32
+}
+
+pub fn group(x: f32, y: f32) -> Group {
+    Group { x, y, opacity: 1.0, scale: 1.0 }
+}
+
+pub fn group_fade(g: Group, opacity: f32) -> Group {
+    Group { x: g.x, y: g.y, opacity, scale: g.scale }
+}
+
+pub fn group_scale(g: Group, scale: f32) -> Group {
+    Group { x: g.x, y: g.y, opacity: g.opacity, scale }
+}
+
+pub fn group_x(g: Group, x: f32) -> f32 {
+    g.x + x * g.scale
+}
+
+pub fn group_y(g: Group, y: f32) -> f32 {
+    g.y + y * g.scale
+}
+
+pub fn group_len(g: Group, n: f32) -> f32 {
+    n * g.scale
+}
+
+pub fn group_color(g: Group, c: Color) -> Color {
+    with_alpha(c, g.opacity)
+}
