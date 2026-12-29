@@ -1,0 +1,39 @@
+namespace drawcula
+
+priv const MORPH_RUST: str = """
+fn longer<'a>(x: &'a str, y: &'a str) -> &'a str {
+    if x.len() >= y.len() { x } else { y }
+}
+"""
+
+priv const MORPH_BLOOD: str = """
+fn longer(x: str, y: str) -> view str {
+    if x.len() >= y.len() { x } else { y }
+}
+"""
+
+// Token morph.
+// Shared tokens glide to their new place. Removed tokens fade out. New tokens fade in.
+// If a snippet is huge, Drawcula falls back to the line morph.
+
+pub fn paint_token_morph(engine: Engine, mut px: [u8], t: f32) {
+    paint_night(mut px)
+    draw_text_center(engine.fonts, mut px, .Display, "Tokens move", 640.0, 78.0, 46.0, with_alpha(CREAM, fade_in(t, 0.05, 0.4)))
+    draw_text_center(engine.fonts, mut px, .Sans, "shared words glide, the rest fade", 640.0, 118.0, 22.0, with_alpha(MUTED, fade_in(t, 0.2, 0.4)))
+
+    let style: CodeStyle = CodeStyle { x: 150.0, y: 168.0, w: 980.0, h: 280.0, opacity: 1.0, font_size: 26.0 }
+
+    if t < 3.4 {
+        let reveal: f32 = span(t, 0.4, 2.4, .Linear)
+        draw_code(engine.fonts, mut px, style, "longer.rs", "rust", MORPH_RUST, reveal, t, true)
+    } else if t < 7.2 {
+        let p: f32 = span(t, 3.4, 3.2, .Linear)
+        let title: str = if p < 0.5 { "longer.rs" } else { "longer.blood" }
+        draw_code_morph_tokens(engine.fonts, mut px, style, title, "rust", "blood", MORPH_RUST, MORPH_BLOOD, p)
+    } else {
+        draw_code(engine.fonts, mut px, style, "longer.blood", "blood", MORPH_BLOOD, 1.0, t, false)
+    }
+
+    let caption: str = if t < 3.4 { "Rust" } else if t < 7.2 { "fn and longer stay. lifetimes leave." } else { "Blood" }
+    draw_text_center(engine.fonts, mut px, .Sans, caption, 640.0, 520.0, 24.0, with_alpha(FANG, 1.0))
+}

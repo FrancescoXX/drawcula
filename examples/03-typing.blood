@@ -1,0 +1,32 @@
+namespace drawcula
+
+priv const TYPING_CODE: str = """
+pub fn hello(name: str) -> str {
+    name
+}
+"""
+
+// Typing code.
+// `draw_code` reveals a snippet with a typewriter.
+// `reveal` is 0..1. The last argument asks for a blinking cursor.
+// The same call highlights Blood, Rust, JavaScript, TypeScript, Python, and Go.
+
+pub fn paint_typing(engine: Engine, mut px: [u8], t: f32) {
+    paint_night(mut px)
+    draw_text_center(engine.fonts, mut px, .Display, "Code types itself in", 640.0, 78.0, 44.0, with_alpha(CREAM, fade_in(t, 0.05, 0.4)))
+
+    let style: CodeStyle = CodeStyle { x: 250.0, y: 120.0, w: 780.0, h: 250.0, opacity: fade_in(t, 0.2, 0.35), font_size: 24.0 }
+    let reveal: f32 = span(t, 0.6, 3.2, .Linear)
+    draw_code(engine.fonts, mut px, style, "hello.blood", "blood", TYPING_CODE, reveal, t, true)
+
+    // Three short lines, already highlighted, so the other languages are visible too.
+    sample(engine, mut px, 90.0, 430.0, "app.js", "javascript", "const n = items.length", fade_in(t, 4.0, 0.4))
+    sample(engine, mut px, 470.0, 430.0, "app.py", "python", "def greet(name):", fade_in(t, 4.3, 0.4))
+    sample(engine, mut px, 850.0, 430.0, "main.go", "go", "func main() {", fade_in(t, 4.6, 0.4))
+}
+
+priv fn sample(engine: Engine, mut px: [u8], x: f32, y: f32, title: str, lang: str, line: str, o: f32) {
+    if o <= 0.01 { return }
+    let style: CodeStyle = CodeStyle { x, y, w: 340.0, h: 150.0, opacity: o, font_size: 18.0 }
+    draw_code(engine.fonts, mut px, style, title, lang, line, 1.0, 0.0, false)
+}

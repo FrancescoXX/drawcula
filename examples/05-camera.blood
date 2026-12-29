@@ -1,0 +1,39 @@
+namespace drawcula
+
+priv const CAMERA_CODE: str = """
+pub fn frame(t: f32) -> f32 {
+    let zoom = fade_in(t, 1.0, 0.8)
+    zoom
+}
+"""
+
+// Camera and spotlight.
+// A camera zooms and pans by redrawing the scene larger, so text stays sharp.
+// `draw_code_spotlight` dims every line except the one you are explaining.
+
+pub fn paint_camera(engine: Engine, mut px: [u8], t: f32) {
+    paint_night(mut px)
+
+    let wide: Camera = camera_still()
+    // Focus on the second line of the card: "let zoom = fade_in(...)".
+    // 1.42 keeps the spotlighted line inside the frame, then the camera pulls back.
+    let close: Camera = camera(1.42, 640.0, 268.0)
+    let cam: Camera = if t < 2.2 {
+        wide
+    } else if t < 4.0 {
+        camera_lerp(wide, close, (t - 2.2) / 1.8)
+    } else if t < 7.4 {
+        close
+    } else if t < 9.2 {
+        camera_lerp(close, wide, (t - 7.4) / 1.8)
+    } else {
+        wide
+    }
+
+    let title_o: f32 = if cam.zoom > 1.2 { 0.0 } else { 1.0 }
+    draw_text_center(engine.fonts, mut px, .Display, "Zoom and spotlight", 640.0, 70.0, 42.0, with_alpha(CREAM, title_o))
+
+    let style: CodeStyle = cam_code(cam, CodeStyle { x: 220.0, y: 150.0, w: 840.0, h: 320.0, opacity: 1.0, font_size: 24.0 })
+    let spot: f32 = if t < 4.0 { 0.0 } else if t < 7.4 { span(t, 4.0, 0.45, .CubicOut) } else { fade_out(t, 7.4, 0.4) }
+    draw_code_spotlight(engine.fonts, mut px, style, "camera.blood", "blood", CAMERA_CODE, 2, spot)
+}

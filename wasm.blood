@@ -30,6 +30,21 @@ pub fn drawcula_scene_name(scene: u32, mut out: [u8]) -> u32 {
     copy_name(scene_name(scene), mut out)
 }
 
+@export("drawcula_scene_title")
+pub fn drawcula_scene_title(scene: u32, mut out: [u8]) -> u32 {
+    copy_name(scene_title(scene), mut out)
+}
+
+@export("drawcula_scene_file")
+pub fn drawcula_scene_file(scene: u32, mut out: [u8]) -> u32 {
+    copy_name(scene_file(scene), mut out)
+}
+
+@export("drawcula_scene_group")
+pub fn drawcula_scene_group(scene: u32) -> u32 {
+    scene_group(scene)
+}
+
 priv fn copy_name(name: str, mut out: [u8]) -> u32 {
     let n: u64 = if name.len() < out.len() { name.len() } else { out.len() }
     for i in 0..n {
@@ -43,5 +58,65 @@ pub fn drawcula_render(handle: u64, mut px: [u8], time_ms: u32, scene: u32) {
     if px.len() < pixel_bytes() { return }
     let engine: Engine = std.hot.box_take(handle)
     paint_scene(engine, mut px, time_ms, scene)
+    std.hot.box_put(handle, move engine)
+}
+
+@export("drawcula_studio_reset")
+pub fn drawcula_studio_reset(handle: u64) {
+    let engine: Engine = std.hot.box_take(handle)
+    studio_reset(mut engine.studio)
+    std.hot.box_put(handle, move engine)
+}
+
+@export("drawcula_studio_config")
+pub fn drawcula_studio_config(handle: u64, theme: u32, aspect: u32, step_ms: u32, type_first: u32, fx: u32) {
+    let engine: Engine = std.hot.box_take(handle)
+    studio_config(mut engine.studio, theme, aspect, step_ms, type_first, fx)
+    std.hot.box_put(handle, move engine)
+}
+
+@export("drawcula_studio_push")
+pub fn drawcula_studio_push(handle: u64, lang: [u8], title: [u8], code: [u8]) {
+    let engine: Engine = std.hot.box_take(handle)
+    studio_push(mut engine.studio, decode_bytes(lang), decode_bytes(title), decode_bytes(code))
+    std.hot.box_put(handle, move engine)
+}
+
+priv fn decode_bytes(bytes: [u8]) -> str {
+    // Studio sends UTF-8 from the browser. Invalid bytes become an empty snippet
+    // so a bad paste cannot trap the renderer.
+    if bytes.len() == 0 { return "" }
+    std.text.from_utf8_slice(bytes) catch { Malformed => "" }
+}
+
+@export("drawcula_studio_width")
+pub fn drawcula_studio_width(handle: u64) -> u32 {
+    let engine: Engine = std.hot.box_take(handle)
+    let w: u32 = studio_width(engine.studio)
+    std.hot.box_put(handle, move engine)
+    w
+}
+
+@export("drawcula_studio_height")
+pub fn drawcula_studio_height(handle: u64) -> u32 {
+    let engine: Engine = std.hot.box_take(handle)
+    let h: u32 = studio_height(engine.studio)
+    std.hot.box_put(handle, move engine)
+    h
+}
+
+@export("drawcula_studio_duration_ms")
+pub fn drawcula_studio_duration_ms(handle: u64) -> u32 {
+    let engine: Engine = std.hot.box_take(handle)
+    let ms: u32 = studio_duration_ms(engine.studio)
+    std.hot.box_put(handle, move engine)
+    ms
+}
+
+@export("drawcula_studio_render")
+pub fn drawcula_studio_render(handle: u64, mut px: [u8], time_ms: u32) {
+    if px.len() < 64 { return }
+    let engine: Engine = std.hot.box_take(handle)
+    paint_studio(engine, mut px, time_ms)
     std.hot.box_put(handle, move engine)
 }

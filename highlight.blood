@@ -1,0 +1,124 @@
+namespace drawcula
+
+/// Go is not in the Blood syntax package, so Drawcula lexes it here.
+/// `block` is true when the previous line ended inside a `/* */` comment.
+pub fn lex_go_line(line: str, block: bool, mut spans: Vec<syntax.Span>) -> bool {
+    spans.clear()
+    let n: u64 = line.len()
+    let i: u64 = 0
+    let in_block: bool = block
+    while i < n {
+        if in_block {
+            let end: u64 = find_block_end(line, i)
+            push_span(mut spans, i, end, .Comment)
+            if end >= n || !ends_block(line, end) {
+                return true
+            }
+            i = end
+            in_block = false
+        } else if is_space(line.byte(i)) {
+            let start: u64 = i
+            while i < n && is_space(line.byte(i)) { i += 1 }
+            push_span(mut spans, start, i, .Space)
+        } else if i + 1 < n && line.byte(i) == '/' && line.byte(i + 1) == '/' {
+            push_span(mut spans, i, n, .Comment)
+            return false
+        } else if i + 1 < n && line.byte(i) == '/' && line.byte(i + 1) == '*' {
+            let end: u64 = find_block_end(line, i + 2)
+            push_span(mut spans, i, end, .Comment)
+            if end >= n || !ends_block(line, end) { return true }
+            i = end
+        } else if line.byte(i) == '"' || line.byte(i) == '`' || line.byte(i) == '\'' {
+            let end: u64 = scan_go_string(line, i)
+            push_span(mut spans, i, end, .StringLit)
+            i = end
+        } else if is_digit(line.byte(i)) {
+            let start: u64 = i
+            i += 1
+            while i < n && (is_digit(line.byte(i)) || line.byte(i) == '.' || line.byte(i) == '_') { i += 1 }
+            push_span(mut spans, start, i, .Number)
+        } else if is_ident(line.byte(i)) {
+            let start: u64 = i
+            i += 1
+            while i < n && is_ident(line.byte(i)) { i += 1 }
+            let word: str = line[start..i]
+            push_span(mut spans, start, i, go_tone(word))
+        } else {
+            let start: u64 = i
+            i += 1
+            let tone: syntax.Tone = if is_punct(line.byte(start)) { .Punctuation } else { .Operator }
+            push_span(mut spans, start, i, tone)
+        }
+    }
+    in_block
+}
+
+priv fn push_span(mut spans: Vec<syntax.Span>, start: u64, end: u64, tone: syntax.Tone) {
+    if end > start {
+        spans.push(syntax.Span { start, end, tone })
+    }
+}
+
+priv fn find_block_end(line: str, from: u64) -> u64 {
+    let i: u64 = from
+    while i + 1 < line.len() {
+        if line.byte(i) == '*' && line.byte(i + 1) == '/' { return i + 2 }
+        i += 1
+    }
+    line.len()
+}
+
+priv fn ends_block(line: str, end: u64) -> bool {
+    end >= 2 && line.byte(end - 2) == '*' && line.byte(end - 1) == '/'
+}
+
+priv fn scan_go_string(line: str, start: u64) -> u64 {
+    let quote: u8 = line.byte(start)
+    let i: u64 = start + 1
+    while i < line.len() {
+        let b: u8 = line.byte(i)
+        if quote != '`' && b == '\\' && i + 1 < line.len() {
+            i += 2
+        } else if b == quote {
+            return i + 1
+        } else {
+            i += 1
+        }
+    }
+    line.len()
+}
+
+priv fn go_tone(word: str) -> syntax.Tone {
+    if go_keyword(word) { .Keyword }
+    else if go_type(word) { .Type }
+    else if word == "true" || word == "false" || word == "nil" || word == "iota" { .Constant }
+    else { .Variable }
+}
+
+priv fn go_keyword(word: str) -> bool {
+    word == "break" || word == "case" || word == "chan" || word == "const" || word == "continue" || word == "default" || word == "defer" || word == "else" || word == "fallthrough" || word == "for" || word == "func" || word == "go" || word == "goto" || word == "if" || word == "import" || word == "interface" || word == "map" || word == "package" || word == "range" || word == "return" || word == "select" || word == "struct" || word == "switch" || word == "type" || word == "var"
+}
+
+priv fn go_type(word: str) -> bool {
+    word == "bool" || word == "byte" || word == "error" || word == "float32" || word == "float64" || word == "int" || word == "int8" || word == "int16" || word == "int32" || word == "int64" || word == "rune" || word == "string" || word == "uint" || word == "uint8" || word == "uint16" || word == "uint32" || word == "uint64" || word == "uintptr" || word == "any"
+}
+
+priv fn is_space(b: u8) -> bool { b == ' ' || b == '\t' }
+priv fn is_digit(b: u8) -> bool { b >= '0' && b <= '9' }
+priv fn is_ident(b: u8) -> bool {
+    (b >= 'a' && b <= 'z') || (b >= 'A' && b <= 'Z') || (b >= '0' && b <= '9') || b == '_'
+}
+priv fn is_punct(b: u8) -> bool {
+    b == '(' || b == ')' || b == '{' || b == '}' || b == '[' || b == ']' || b == ',' || b == ';' || b == '.'
+}
+
+pub fn is_go(lang: str) -> bool {
+    lang == "go" || lang == "golang"
+}
+
+test "go func is a keyword" {
+    let spans: Vec<syntax.Span> = []
+    let _ = lex_go_line("func main() {", false, mut spans)
+    assert spans.len() > 0
+    assert spans[0].tone == .Keyword
+}

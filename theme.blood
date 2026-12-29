@@ -1,0 +1,117 @@
+namespace drawcula
+
+/// 0 vampire, 1 crypt, 2 parchment.
+pub fn theme_clamp(theme: u32) -> u32 {
+    if theme > 2 { 0 } else { theme }
+}
+
+pub fn theme_night(theme: u32) -> Color {
+    match theme_clamp(theme) {
+        1 => Color { r: 7, g: 11, b: 20, a: 255 }
+        2 => Color { r: 243, g: 230, b: 212, a: 255 }
+        _ => NIGHT
+    }
+}
+
+pub fn theme_night_top(theme: u32) -> Color {
+    match theme_clamp(theme) {
+        1 => Color { r: 16, g: 28, b: 48, a: 255 }
+        2 => Color { r: 255, g: 246, b: 232, a: 255 }
+        _ => Color { r: 28, g: 10, b: 16, a: 255 }
+    }
+}
+
+pub fn theme_panel(theme: u32) -> Color {
+    match theme_clamp(theme) {
+        1 => Color { r: 16, g: 24, b: 42, a: 255 }
+        2 => Color { r: 255, g: 248, b: 238, a: 255 }
+        _ => PANEL
+    }
+}
+
+pub fn theme_line(theme: u32) -> Color {
+    match theme_clamp(theme) {
+        1 => Color { r: 36, g: 54, b: 86, a: 255 }
+        2 => Color { r: 214, g: 186, b: 160, a: 255 }
+        _ => LINE
+    }
+}
+
+pub fn theme_cream(theme: u32) -> Color {
+    match theme_clamp(theme) {
+        1 => Color { r: 230, g: 238, b: 252, a: 255 }
+        2 => Color { r: 42, g: 26, b: 22, a: 255 }
+        _ => CREAM
+    }
+}
+
+pub fn theme_muted(theme: u32) -> Color {
+    match theme_clamp(theme) {
+        1 => Color { r: 138, g: 160, b: 194, a: 255 }
+        2 => Color { r: 122, g: 92, b: 82, a: 255 }
+        _ => MUTED
+    }
+}
+
+pub fn theme_accent(theme: u32) -> Color {
+    match theme_clamp(theme) {
+        1 => Color { r: 110, g: 200, b: 255, a: 255 }
+        2 => Color { r: 155, g: 35, b: 53, a: 255 }
+        _ => BLOOD
+    }
+}
+
+pub fn theme_glow(theme: u32) -> Color {
+    match theme_clamp(theme) {
+        1 => Color { r: 70, g: 140, b: 220, a: 255 }
+        2 => Color { r: 196, g: 120, b: 72, a: 255 }
+        _ => BLOOD
+    }
+}
+
+/// Syntax colors. Parchment uses darker ink so code stays readable on paper.
+pub fn theme_tone(theme: u32, tone: syntax.Tone) -> Color {
+    if theme_clamp(theme) == 2 {
+        match tone {
+            .Keyword => Color { r: 155, g: 35, b: 53, a: 255 }
+            .StringLit => Color { r: 138, g: 75, b: 8, a: 255 }
+            .Comment => Color { r: 138, g: 116, b: 108, a: 255 }
+            .Number => Color { r: 140, g: 72, b: 16, a: 255 }
+            .Type => Color { r: 15, g: 107, b: 92, a: 255 }
+            .Function => Color { r: 91, g: 61, b: 154, a: 255 }
+            .Property => Color { r: 15, g: 107, b: 92, a: 255 }
+            .Parameter => Color { r: 42, g: 26, b: 22, a: 255 }
+            .Variable => Color { r: 42, g: 26, b: 22, a: 255 }
+            .Constant => Color { r: 140, g: 72, b: 16, a: 255 }
+            .Operator => Color { r: 90, g: 58, b: 52, a: 255 }
+            .Punctuation => Color { r: 110, g: 78, b: 70, a: 255 }
+            .Addition => Color { r: 15, g: 107, b: 92, a: 255 }
+            .Deletion => Color { r: 155, g: 35, b: 53, a: 255 }
+            .Info => Color { r: 91, g: 61, b: 154, a: 255 }
+            .Space => Color { r: 42, g: 26, b: 22, a: 255 }
+            .Plain => Color { r: 42, g: 26, b: 22, a: 255 }
+        }
+    } else if theme_clamp(theme) == 1 {
+        match tone {
+            .Keyword => Color { r: 126, g: 200, b: 255, a: 255 }
+            .StringLit => Color { r: 240, g: 198, b: 116, a: 255 }
+            .Comment => Color { r: 122, g: 144, b: 176, a: 255 }
+            .Number => Color { r: 255, g: 196, b: 140, a: 255 }
+            .Type => Color { r: 139, g: 224, b: 200, a: 255 }
+            .Function => Color { r: 210, g: 180, b: 255, a: 255 }
+            .Property => Color { r: 139, g: 224, b: 200, a: 255 }
+            .Parameter => Color { r: 230, g: 238, b: 252, a: 255 }
+            .Variable => Color { r: 230, g: 238, b: 252, a: 255 }
+            .Constant => Color { r: 255, g: 196, b: 140, a: 255 }
+            .Operator => Color { r: 196, g: 214, b: 236, a: 255 }
+            .Punctuation => Color { r: 160, g: 180, b: 210, a: 255 }
+            .Addition => Color { r: 139, g: 224, b: 200, a: 255 }
+            .Deletion => Color { r: 126, g: 200, b: 255, a: 255 }
+            .Info => Color { r: 210, g: 180, b: 255, a: 255 }
+            .Space => Color { r: 230, g: 238, b: 252, a: 255 }
+            .Plain => Color { r: 230, g: 238, b: 252, a: 255 }
+        }
+    } else {
+        tone_color(tone)
+    }
+}

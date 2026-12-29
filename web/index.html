@@ -3,7 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Drawcula</title>
+  <title>Drawcula — Paste code. Get a video.</title>
+  <meta name="description" content="Paste code. Get a video. Written in Blood. Drawcula Studio types, morphs, and exports animated code videos in the browser.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Drawcula — Paste code. Get a video.">
+  <meta property="og:description" content="Paste code. Get a video. Written in Blood.">
+  <meta property="og:image" content="og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Drawcula — Paste code. Get a video.">
+  <meta name="twitter:description" content="Paste code. Get a video. Written in Blood.">
+  <meta name="twitter:image" content="og.png">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="icon" href="favicon.png" type="image/png" sizes="64x64">
   <link rel="stylesheet" href="player.css">
@@ -14,26 +25,132 @@
       <div class="brand">
         <img class="mark" src="favicon.svg" alt="" width="36" height="36">
         <div>
-          <h1>Drawcula</h1>
-          <p>Animated tech videos, written in Blood</p>
+          <p class="wordmark">Drawcula</p>
+          <p>Animated code videos</p>
         </div>
       </div>
-      <nav id="scenes" aria-label="Scenes"></nav>
+      <div class="header-actions">
+        <div class="tabs" role="tablist" aria-label="Drawcula views">
+          <button id="tab-studio" type="button" role="tab" aria-selected="true">Studio</button>
+          <button id="tab-examples" type="button" role="tab" aria-selected="false">Examples</button>
+        </div>
+        <a class="github" href="https://github.com/FrancescoXX/drawcula" target="_blank" rel="noopener noreferrer">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82A7.6 7.6 0 0 1 8 3.86c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+          Star on GitHub
+        </a>
+      </div>
     </header>
 
-    <main>
-      <div class="stage">
-        <canvas id="view" width="1280" height="720"></canvas>
+    <section class="hero">
+      <img class="hero-mark" src="favicon.svg" alt="Drawcula vampire logo" width="92" height="92">
+      <div>
+        <p class="eyebrow">Studio</p>
+        <h1>Paste code. Get a video.</h1>
+        <p class="tagline">Written in Blood.</p>
       </div>
+    </section>
 
-      <div class="transport">
-        <button id="play" type="button" aria-label="Play">Play</button>
-        <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Timeline">
-        <span id="clock">0:00 / 0:00</span>
-        <button id="export" type="button">Export</button>
+    <section id="studio-view">
+      <div class="presets" id="presets" aria-label="Studio presets"></div>
+      <div class="studio-grid">
+        <aside class="editor">
+          <div class="editor-head">
+            <h2>Steps</h2>
+            <button id="add-step" type="button">Add step</button>
+          </div>
+          <p class="hint">Paste a snippet in each step. Drawcula types the first one, then morphs into the next. No Blood and no recompile.</p>
+          <div id="steps"></div>
+
+          <div class="options">
+            <label>Theme
+              <select id="theme">
+                <option value="vampire">Vampire</option>
+                <option value="crypt">Crypt</option>
+                <option value="parchment">Parchment</option>
+              </select>
+            </label>
+            <label>Aspect
+              <select id="aspect">
+                <option value="16:9">16:9</option>
+                <option value="9:16">9:16 Shorts</option>
+              </select>
+            </label>
+            <label>Seconds per step
+              <input id="step-sec" type="number" min="1.5" max="12" step="0.5" value="4.5">
+            </label>
+            <label class="check">
+              <input id="type-first" type="checkbox" checked>
+              Type the first snippet
+            </label>
+            <label class="check">
+              <input id="fx-glow" type="checkbox" checked>
+              Glow on highlighted tokens
+            </label>
+            <label class="check">
+              <input id="fx-drip" type="checkbox" checked>
+              Blood-drip transition
+            </label>
+            <label class="check">
+              <input id="fx-embers" type="checkbox" checked>
+              Ember background
+            </label>
+          </div>
+          <button id="copy-link" type="button" class="ghost">Copy share link</button>
+        </aside>
+
+        <div class="preview-col">
+          <div class="stage" id="studio-stage">
+            <canvas id="view" width="1280" height="720"></canvas>
+          </div>
+          <div class="transport">
+            <button id="play" type="button" aria-label="Play">Play</button>
+            <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Timeline">
+            <span id="clock">0:00 / 0:00</span>
+            <button id="export" type="button">Export</button>
+          </div>
+          <p id="status" role="status">Loading the Blood renderer…</p>
+        </div>
       </div>
-      <p id="status" role="status">Loading the Blood renderer…</p>
-    </main>
+    </section>
+
+    <section id="examples-view" hidden>
+      <div class="gallery">
+        <div>
+          <h2>Basics</h2>
+          <div id="basics" class="scene-list"></div>
+        </div>
+        <div>
+          <h2>Showcase</h2>
+          <div id="showcase" class="scene-list"></div>
+        </div>
+      </div>
+      <div class="example-grid">
+        <div>
+          <div class="stage">
+            <canvas id="example-view" width="1280" height="720"></canvas>
+          </div>
+          <div class="transport">
+            <button id="example-play" type="button">Play</button>
+            <input id="example-scrub" type="range" min="0" max="1000" value="0" aria-label="Example timeline">
+            <span id="example-clock">0:00 / 0:00</span>
+            <button id="example-export" type="button">Export</button>
+          </div>
+          <p id="example-status" role="status"></p>
+        </div>
+        <aside class="source">
+          <div class="editor-head">
+            <h2>View source</h2>
+            <span id="source-file"></span>
+          </div>
+          <pre id="source-code"><code></code></pre>
+        </aside>
+      </div>
+    </section>
+
+    <footer>
+      <span>Drawcula · vampire logo by Twemoji</span>
+      <a href="https://github.com/FrancescoXX/drawcula" target="_blank" rel="noopener noreferrer">github.com/FrancescoXX/drawcula</a>
+    </footer>
   </div>
   <script src="player.js"></script>
 </body>

@@ -1,0 +1,16 @@
+namespace drawcula
+
+// Hello text.
+// A scene is a function of time. `t` is seconds. The same `t` always paints the same frame.
+
+pub fn paint_hello(engine: Engine, mut px: [u8], t: f32) {
+    paint_night(mut px)
+
+    // Fade the title in, and lift it a little while it appears.
+    let o: f32 = fade_in(t, 0.15, 0.7)
+    let y: f32 = lerp(340.0, 318.0, o)
+    draw_text_center(engine.fonts, mut px, .Display, "Hello, Drawcula", 640.0, y, 72.0, with_alpha(CREAM, o))
+
+    let sub: f32 = fade_in(t, 0.7, 0.6)
+    draw_text_center(engine.fonts, mut px, .Sans, "a frame is a pure function of time", 640.0, 380.0, 26.0, with_alpha(MUTED, sub))
+}

@@ -1,0 +1,32 @@
+namespace drawcula
+
+// Shapes and easing.
+// Rectangles, circles, lines, and arrows can fade, slide, and scale.
+// `span` maps a time window onto 0..1 with an easing curve.
+
+pub fn paint_shapes(engine: Engine, mut px: [u8], t: f32) {
+    paint_night(mut px)
+    draw_text_center(engine.fonts, mut px, .Display, "Shapes and easing", 640.0, 88.0, 46.0, with_alpha(CREAM, fade_in(t, 0.05, 0.4)))
+
+    let rect_o: f32 = fade_in(t, 0.3, 0.5)
+    let rect_x: f32 = lerp(80.0, 140.0, span(t, 0.3, 0.8, .CubicOut))
+    fill_round_rect(mut px, rect_x, 220.0, 240.0, 150.0, 18.0, with_alpha(PANEL, rect_o))
+    stroke_round_rect(mut px, rect_x, 220.0, 240.0, 150.0, 18.0, 2.0, with_alpha(BLOOD, rect_o))
+    draw_text_center(engine.fonts, mut px, .Sans, "rect", rect_x + 120.0, 305.0, 24.0, with_alpha(CREAM, rect_o))
+
+    let circ_o: f32 = fade_in(t, 0.8, 0.5)
+    let radius: f32 = lerp(8.0, 70.0, span(t, 0.8, 0.7, .CubicOut))
+    fill_circle(mut px, 560.0, 295.0, radius, with_alpha(BLOOD, 0.85 * circ_o))
+    stroke_circle(mut px, 560.0, 295.0, radius + 8.0, 2.0, with_alpha(FANG, circ_o))
+
+    let line_o: f32 = fade_in(t, 1.4, 0.4)
+    let line_x: f32 = lerp(760.0, 1040.0, span(t, 1.4, 0.8, .CubicInOut))
+    stroke_line(mut px, 760.0, 250.0, line_x, 340.0, 4.0, with_alpha(FANG, line_o))
+
+    let arrow_o: f32 = fade_in(t, 2.1, 0.45)
+    arrow(mut px, 180.0, 500.0, 520.0, 500.0, 4.0, with_alpha(MINT, arrow_o))
+    draw_text_center(engine.fonts, mut px, .Sans, "arrow", 350.0, 545.0, 22.0, with_alpha(MUTED, arrow_o))
+
+    let note: f32 = fade_in(t, 2.6, 0.4)
+    draw_text_center(engine.fonts, mut px, .Sans, "CubicOut grows the circle. CubicInOut draws the line.", 640.0, 640.0, 22.0, with_alpha(MUTED, note))
+}
