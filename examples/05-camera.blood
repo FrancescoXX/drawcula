@@ -18,14 +18,14 @@ pub fn paint_camera(engine: Engine, mut px: [u8], t: f32) {
     // Focus on the second line of the card: "let zoom = fade_in(...)".
     // 1.42 keeps the spotlighted line inside the frame, then the camera pulls back.
     let close: Camera = camera(1.42, 640.0, 268.0)
-    let cam: Camera = if t < 2.2 {
+    let cam: Camera = if t < 1.0 {
         wide
-    } else if t < 4.0 {
-        camera_lerp(wide, close, (t - 2.2) / 1.8)
-    } else if t < 7.4 {
+    } else if t < 2.0 {
+        camera_lerp(wide, close, (t - 1.0) / 1.0)
+    } else if t < 3.8 {
         close
-    } else if t < 9.2 {
-        camera_lerp(close, wide, (t - 7.4) / 1.8)
+    } else if t < 4.8 {
+        camera_lerp(close, wide, (t - 3.8) / 1.0)
     } else {
         wide
     }
@@ -34,6 +34,6 @@ pub fn paint_camera(engine: Engine, mut px: [u8], t: f32) {
     draw_text_center(engine.fonts, mut px, .Display, "Zoom and spotlight", 640.0, 70.0, 42.0, with_alpha(CREAM, title_o))
 
     let style: CodeStyle = cam_code(cam, CodeStyle { x: 220.0, y: 150.0, w: 840.0, h: 320.0, opacity: 1.0, font_size: 24.0, chrome: 0, radius: 18.0 })
-    let spot: f32 = if t < 4.0 { 0.0 } else if t < 7.4 { span(t, 4.0, 0.45, .CubicOut) } else { fade_out(t, 7.4, 0.4) }
+    let spot: f32 = if t < 2.0 { 0.0 } else if t < 3.8 { span(t, 2.0, 0.35, .CubicOut) } else { fade_out(t, 3.8, 0.3) }
     draw_code_spotlight(engine.fonts, mut px, style, "camera.blood", "blood", CAMERA_CODE, 2, spot)
 }

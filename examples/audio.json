@@ -1,0 +1,20 @@
+{
+  "theme": "nosferatu",
+  "aspect": "16:9",
+  "stepSec": 2.5,
+  "typeFirst": true,
+  "glow": true,
+  "drip": false,
+  "embers": false,
+  "keySounds": true,
+  "keyStyle": "soft",
+  "keyVolume": 42,
+  "music": false,
+  "steps": [
+    {
+      "lang": "go",
+      "title": "hello.go",
+      "code": "func main() {\n    println(\"hello\")\n}\n"
+    }
+  ]
+}

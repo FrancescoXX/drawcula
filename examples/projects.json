@@ -1,0 +1,10 @@
+[
+  { "file": "examples/paste.json", "label": "Paste and type", "blurb": "One Python line types itself in." },
+  { "file": "examples/theme.json", "label": "GitHub dark theme", "blurb": "The same snippet on the GitHub dark theme." },
+  { "file": "examples/diff.json", "label": "Diff a bug fix", "blurb": "The second step paints as a diff." },
+  { "file": "examples/callout.json", "label": "Callout and caption", "blurb": "A caption above the card, and a note on one line." },
+  { "file": "examples/caption.json", "label": "Tall caption", "blurb": "A 9:16 frame with a caption, for a Short." },
+  { "file": "examples/audio.json", "label": "Keystroke sounds", "blurb": "Soft clicks follow the typing. Turn Sound on to hear them." },
+  { "file": "examples/languages.json", "label": "Four languages", "blurb": "Blood, TypeScript, Kotlin, and SQL, one after another." },
+  { "file": "examples/hello.json", "label": "Blood to Python", "blurb": "The embed sample: hello in Blood, then in Python." }
+]

@@ -1,0 +1,25 @@
+{
+  "theme": "vampire",
+  "aspect": "16:9",
+  "stepSec": 2.2,
+  "typeFirst": true,
+  "glow": true,
+  "drip": true,
+  "embers": false,
+  "watermark": true,
+  "keySounds": false,
+  "music": false,
+  "gifFps": 8,
+  "steps": [
+    {
+      "lang": "rust",
+      "title": "longer.rs",
+      "code": "fn longer<'a>(x: &'a str, y: &'a str) -> &'a str {\n    if x.len() >= y.len() { x } else { y }\n}\n"
+    },
+    {
+      "lang": "blood",
+      "title": "longer.blood",
+      "code": "fn longer(x: str, y: str) -> view str {\n    if x.len() >= y.len() { x } else { y }\n}\n"
+    }
+  ]
+}

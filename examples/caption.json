@@ -1,0 +1,19 @@
+{
+  "theme": "midnight",
+  "aspect": "9:16",
+  "stepSec": 2.5,
+  "typeFirst": true,
+  "glow": true,
+  "drip": false,
+  "embers": false,
+  "keySounds": false,
+  "music": false,
+  "steps": [
+    {
+      "lang": "javascript",
+      "title": "hello.js",
+      "caption": "Hello, in one line",
+      "code": "console.log(\"hello\")\n"
+    }
+  ]
+}

@@ -6,8 +6,8 @@
   <title>Drawcula docs — Embed a player and render from the CLI</title>
   <meta name="description" content="Embed a Drawcula animation, or render one from a project JSON with the drawcula command.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="preload" href="fonts/GrenzeGotisch.ttf" as="font" type="font/ttf" crossorigin>
-  <link rel="preload" href="fonts/SourceSans3.ttf" as="font" type="font/ttf" crossorigin>
+  <link rel="preload" href="fonts/GrenzeGotisch.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/SourceSans3.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="player.css">
   <script type="module" src="embed.js"></script>
   <style>
@@ -87,14 +87,14 @@
 
     <h2>JSON in git</h2>
     <p>Studio can download the current animation as JSON and import that file later. Keep the file in the repo and point the player at it.</p>
-    <pre>&lt;drawcula-player src="./hello-embed.json"&gt;&lt;/drawcula-player&gt;</pre>
-    <p>A sample project is at <a href="hello-embed.json">hello-embed.json</a>.</p>
+    <pre>&lt;drawcula-player src="./examples/hello.json"&gt;&lt;/drawcula-player&gt;</pre>
+    <p>Ready projects live in <a href="examples/projects.json">examples/</a>. The embed sample is <a href="examples/hello.json">examples/hello.json</a>.</p>
 
     <h2>CLI</h2>
     <p>The <code>drawcula</code> command renders an MP4, GIF, or PNG from a project JSON or a share link. It uses the same Blood renderer as Studio.</p>
     <pre>blood build --target wasm32-unknown-unknown --emit cdylib -o web/drawcula.wasm
 npm ci
-node cli/drawcula.js project.json -o out.mp4 --preset 16:9 --theme vampire --audio on</pre>
+node cli/drawcula.js examples/paste.json -o out.mp4 --preset 16:9 --theme vampire --audio off</pre>
     <p>Use <code>--preset 9:16</code> or <code>--preset 1:1</code> for a tall or square frame. <code>--audio off</code> writes a silent MP4. GIF and PNG stay silent. An example workflow is in the repository at <code>docs/render.yml</code>.</p>
 
     <h2>Hosts</h2>

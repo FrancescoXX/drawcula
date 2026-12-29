@@ -1,0 +1,17 @@
+{
+  "theme": "parchment",
+  "aspect": "16:9",
+  "stepSec": 1.8,
+  "typeFirst": true,
+  "glow": false,
+  "drip": true,
+  "embers": false,
+  "keySounds": false,
+  "music": false,
+  "steps": [
+    { "lang": "blood", "title": "hello.blood", "code": "pub fn main() {\n    print(\"hello\")\n}\n" },
+    { "lang": "typescript", "title": "hello.ts", "code": "console.log(\"hello\")\n" },
+    { "lang": "kotlin", "title": "hello.kt", "code": "fun main() {\n    println(\"hello\")\n}\n" },
+    { "lang": "sql", "title": "hello.sql", "code": "SELECT 'hello';\n" }
+  ]
+}

@@ -71,3 +71,5 @@ jobs:
           ffprobe -v error -select_streams a -show_entries stream=codec_type -of csv=p=0 /tmp/drawcula-sample.gif | grep -q . && exit 1 || true
           node cli/drawcula.js cli/sample.json -o /tmp/drawcula-sample.png
           ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of csv=p=0 /tmp/drawcula-sample.png | grep -q '^png,1280,720$'
+          node cli/drawcula.js examples/paste.json -o /tmp/drawcula-paste.png --audio off
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of csv=p=0 /tmp/drawcula-paste.png | grep -q '^png,1280,720$'

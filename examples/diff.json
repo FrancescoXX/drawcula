@@ -1,0 +1,24 @@
+{
+  "theme": "crypt",
+  "aspect": "16:9",
+  "stepSec": 2.5,
+  "typeFirst": false,
+  "glow": false,
+  "drip": true,
+  "embers": false,
+  "keySounds": false,
+  "music": false,
+  "steps": [
+    {
+      "lang": "python",
+      "title": "last.py",
+      "code": "def last(items):\n    return items[len(items)]\n"
+    },
+    {
+      "lang": "python",
+      "title": "last.py",
+      "diff": true,
+      "code": "def last(items):\n    return items[len(items) - 1]\n"
+    }
+  ]
+}

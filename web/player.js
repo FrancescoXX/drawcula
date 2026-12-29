@@ -126,7 +126,7 @@ function cloneStudio(src) {
     theme: src.theme,
     aspect: src.aspect,
     stepSec: src.stepSec,
-    typeFirst: !!src.typeFirst,
+    typeFirst: src.typeFirst !== false,
     glow: src.glow !== false,
     drip: src.drip !== false,
     embers: src.embers !== false,
@@ -304,8 +304,16 @@ function render() {
 
 function tick(ts) {
   if (!state.playing) return;
+  if (document.hidden) {
+    state.lastTs = 0;
+    return;
+  }
   if (!state.lastTs) state.lastTs = ts;
   const dt = ts - state.lastTs;
+  if (!state.exporting && dt < 32) {
+    requestAnimationFrame(tick);
+    return;
+  }
   state.lastTs = ts;
   state.timeMs = Math.min(state.durationMs, state.timeMs + dt);
   render();
@@ -323,7 +331,7 @@ function stopPreviewAudio() {
 }
 
 function startPreviewAudio() {
-  if (state.mode !== "studio" || !window.DrawculaAudio) return;
+  if (state.mode !== "studio" || !window.DrawculaAudio || DrawculaAudio.isMuted()) return;
   DrawculaAudio.startPreview(state.studio, state.timeMs, state.durationMs);
 }
 
@@ -661,6 +669,7 @@ function syncGutter(card, step) {
     btn.className = step.callLine === n ? "line-no on" : "line-no";
     btn.dataset.line = String(n);
     btn.title = `Add a callout on line ${n}`;
+    btn.setAttribute("aria-label", `Add a callout on line ${n}`);
     btn.textContent = String(n);
     btn.addEventListener("click", () => {
       if (step.callLine === n && step.callText) {
@@ -856,7 +865,8 @@ function renderThemePicker() {
     btn.type = "button";
     btn.className = "theme-thumb";
     btn.dataset.theme = theme.id;
-    btn.setAttribute("aria-pressed", theme.id === state.studio.theme ? "true" : "false");
+    btn.setAttribute("role", "radio");
+    btn.setAttribute("aria-checked", theme.id === state.studio.theme ? "true" : "false");
     btn.innerHTML = `<span class="thumb-stage" style="background:${theme.bg}"><span class="thumb-card" style="background:${theme.panel};color:${theme.ink}"><span style="color:${theme.kw}">fn</span> hi</span></span><span class="name">${theme.label}</span>`;
     btn.addEventListener("click", () => {
       state.studio.theme = theme.id;
@@ -866,6 +876,14 @@ function renderThemePicker() {
     });
     root.appendChild(btn);
   }
+}
+
+function syncAudioControls() {
+  const keys = document.getElementById("key-sounds").checked;
+  const music = document.getElementById("music").checked;
+  document.getElementById("key-volume").disabled = !keys;
+  document.getElementById("key-style-seg").querySelectorAll("button").forEach((btn) => { btn.disabled = !keys; });
+  document.getElementById("music-volume").disabled = !music;
 }
 
 function fillOptions() {
@@ -888,6 +906,7 @@ function fillOptions() {
   document.getElementById("export-format").value = state.studio.format;
   document.getElementById("export-res").value = state.studio.res;
   document.getElementById("gif-fps").value = String(state.studio.gifFps);
+  document.getElementById("gif-fps-field").hidden = state.studio.format !== "gif";
   document.getElementById("chrome").value = String(state.studio.chrome);
   document.getElementById("pad").value = String(state.studio.pad);
   document.getElementById("radius").value = String(state.studio.radius);
@@ -899,125 +918,150 @@ function fillOptions() {
   document.getElementById("music-volume").value = String(state.studio.musicVolume);
   const empty = state.studio.steps.length === 1 && !state.studio.steps[0].code.trim();
   document.getElementById("empty-hint").hidden = !empty;
+  syncAudioControls();
 }
 
 const PRESETS = [
   {
-    id: "rust-blood",
-    label: "Rust to Blood",
-    studio: DEFAULT_STUDIO,
+    id: "paste",
+    label: "Paste and type",
+    studio: {
+      theme: "vampire",
+      aspect: "16:9",
+      stepSec: 2.5,
+      typeFirst: true,
+      glow: true,
+      drip: false,
+      embers: false,
+      keySounds: false,
+      steps: [{ lang: "python", title: "hello.py", code: "print(\"hello\")\n" }],
+    },
   },
   {
-    id: "refactor",
-    label: "Before / after refactor",
+    id: "theme",
+    label: "GitHub dark theme",
+    studio: {
+      theme: "github-dark",
+      aspect: "16:9",
+      stepSec: 2.5,
+      typeFirst: true,
+      glow: false,
+      drip: false,
+      embers: false,
+      bg: "solid",
+      keySounds: false,
+      steps: [{ lang: "rust", title: "main.rs", code: "fn main() {\n    println!(\"hello\");\n}\n" }],
+    },
+  },
+  {
+    id: "diff",
+    label: "Diff a bug fix",
     studio: {
       theme: "crypt",
       aspect: "16:9",
-      stepSec: 4.5,
-      typeFirst: true,
-      glow: true,
+      stepSec: 2.5,
+      typeFirst: false,
+      glow: false,
       drip: true,
-      embers: true,
+      embers: false,
+      keySounds: false,
       steps: [
-        { lang: "javascript", title: "before.js", code: "function total(items) {\n  let n = 0\n  for (let i = 0; i < items.length; i++) {\n    n = n + items[i].price\n  }\n  return n\n}\n" },
-        { lang: "javascript", title: "after.js", code: "function total(items) {\n  return items.reduce((n, item) => n + item.price, 0)\n}\n" },
+        { lang: "python", title: "last.py", code: "def last(items):\n    return items[len(items)]\n" },
+        { lang: "python", title: "last.py", diff: true, code: "def last(items):\n    return items[len(items) - 1]\n" },
       ],
     },
   },
   {
-    id: "rust-bug",
-    label: "Fixing a bug in Rust",
+    id: "callout",
+    label: "Callout and caption",
     studio: {
       theme: "vampire",
       aspect: "16:9",
-      stepSec: 4.5,
-      typeFirst: true,
+      stepSec: 3,
+      typeFirst: false,
       glow: true,
-      drip: true,
-      embers: true,
-      steps: [
-        {
-          lang: "rust",
-          title: "last.rs",
-          caption: "This reads past the end",
-          code: "fn last(items: &[i32]) -> i32 {\n    items[items.len()]\n}\n",
-          langLocked: true,
-        },
-        {
-          lang: "rust",
-          title: "last.rs",
-          caption: "The last index is length minus one",
-          code: "fn last(items: &[i32]) -> i32 {\n    items[items.len() - 1]\n}\n",
-          diff: true,
-          callLine: 2,
-          callToken: "- 1",
-          callText: "Last valid index",
-          langLocked: true,
-        },
-      ],
+      drip: false,
+      embers: false,
+      keySounds: false,
+      steps: [{
+        lang: "rust",
+        title: "last.rs",
+        caption: "The last index is length minus one",
+        code: "fn last(items: &[i32]) -> i32 {\n    items[items.len() - 1]\n}\n",
+        callLine: 2,
+        callToken: "- 1",
+        callText: "Last valid index",
+      }],
     },
   },
   {
-    id: "bugfix",
-    label: "Bug fix",
+    id: "caption",
+    label: "Tall caption",
     studio: {
-      theme: "vampire",
-      aspect: "16:9",
-      stepSec: 4.5,
+      theme: "midnight",
+      aspect: "9:16",
+      stepSec: 2.5,
       typeFirst: true,
       glow: true,
-      drip: true,
-      embers: true,
-      steps: [
-        { lang: "python", title: "before.py", code: "def last(items):\n    return items[len(items)]\n" },
-        { lang: "python", title: "after.py", code: "def last(items):\n    return items[len(items) - 1]\n", diff: true, callLine: 2, callToken: "- 1", callText: "Last index is length minus one" },
-      ],
+      drip: false,
+      embers: false,
+      keySounds: false,
+      steps: [{ lang: "javascript", title: "hello.js", caption: "Hello, in one line", code: "console.log(\"hello\")\n" }],
     },
   },
   {
-    id: "hello10",
-    label: "Hello World in 10 languages",
+    id: "audio",
+    label: "Keystroke sounds",
     studio: {
       theme: "nosferatu",
       aspect: "16:9",
-      stepSec: 3.2,
+      stepSec: 2.5,
       typeFirst: true,
       glow: true,
+      drip: false,
+      embers: false,
+      keySounds: true,
+      keyStyle: "soft",
+      keyVolume: 42,
+      music: false,
+      steps: [{ lang: "go", title: "hello.go", code: "func main() {\n    println(\"hello\")\n}\n" }],
+    },
+  },
+  {
+    id: "languages",
+    label: "Four languages",
+    studio: {
+      theme: "parchment",
+      aspect: "16:9",
+      stepSec: 1.8,
+      typeFirst: true,
+      glow: false,
       drip: true,
       embers: false,
-      bg: "gradient",
-      radius: 12,
+      keySounds: false,
       steps: [
         { lang: "blood", title: "hello.blood", code: "pub fn main() {\n    print(\"hello\")\n}\n" },
-        { lang: "rust", title: "hello.rs", code: "fn main() {\n    println!(\"hello\");\n}\n" },
-        { lang: "python", title: "hello.py", code: "print(\"hello\")\n" },
-        { lang: "c", title: "hello.c", code: "#include <stdio.h>\nint main(void) {\n    puts(\"hello\");\n}\n" },
-        { lang: "java", title: "Hello.java", code: "public class Hello {\n    public static void main(String[] args) {\n        System.out.println(\"hello\");\n    }\n}\n" },
+        { lang: "typescript", title: "hello.ts", code: "console.log(\"hello\")\n" },
         { lang: "kotlin", title: "hello.kt", code: "fun main() {\n    println(\"hello\")\n}\n" },
-        { lang: "swift", title: "hello.swift", code: "print(\"hello\")\n" },
-        { lang: "go", title: "hello.go", code: "func main() {\n    println(\"hello\")\n}\n" },
-        { lang: "ruby", title: "hello.rb", code: "puts \"hello\"\n" },
         { lang: "sql", title: "hello.sql", code: "SELECT 'hello';\n" },
       ],
     },
   },
   {
-    id: "hello5",
-    label: "Hello World in 5 languages",
+    id: "hello",
+    label: "Blood to Python",
     studio: {
-      theme: "parchment",
+      theme: "nosferatu",
       aspect: "16:9",
-      stepSec: 3.5,
+      stepSec: 2.5,
       typeFirst: true,
       glow: true,
       drip: true,
       embers: false,
+      keySounds: false,
       steps: [
         { lang: "blood", title: "hello.blood", code: "pub fn main() {\n    print(\"hello\")\n}\n" },
-        { lang: "rust", title: "hello.rs", code: "fn main() {\n    println!(\"hello\");\n}\n" },
-        { lang: "javascript", title: "hello.js", code: "console.log(\"hello\")\n" },
         { lang: "python", title: "hello.py", code: "print(\"hello\")\n" },
-        { lang: "go", title: "hello.go", code: "func main() {\n    println(\"hello\")\n}\n" },
       ],
     },
   },
@@ -1067,7 +1111,7 @@ function setScene(index) {
   state.scene = index;
   state.durationMs = state.wasm.drawcula_duration_ms(index);
   state.timeMs = 0;
-  state.playing = !state.exporting;
+  state.playing = !state.exporting && !prefersReducedMotion();
   state.lastTs = 0;
   playLabel();
   for (const btn of document.querySelectorAll(".scene-list button")) {
@@ -1092,15 +1136,18 @@ function setMode(mode) {
   document.getElementById("tab-examples").setAttribute("aria-selected", mode === "examples" ? "true" : "false");
   if (mode === "studio") {
     syncStudio();
-    state.playing = true;
+    state.playing = !prefersReducedMotion();
     playLabel();
     render();
-    startPreviewAudio();
-    requestAnimationFrame(tick);
-    setStatus("Ready. Space plays or pauses.");
+    if (state.playing) {
+      startPreviewAudio();
+      requestAnimationFrame(tick);
+    }
+    setStatus(prefersReducedMotion() ? "Ready. Press Play. ? lists shortcuts." : "Ready. Paste code, then Export. ? lists shortcuts.");
   } else {
     setScene(state.scene);
-    exampleStatus.textContent = "Pick a scene. The source panel shows the Blood that paints it.";
+    renderProjects();
+    exampleStatus.textContent = "Pick a project to open it in Studio, or pick a scene. View source shows the Blood that paints a scene.";
   }
 }
 
@@ -1305,20 +1352,57 @@ async function encodeFrames(config, fps, onFrame) {
   return { chunks, description, width: canvas.width, height: canvas.height };
 }
 
+const scriptLoads = new Map();
+
+function loadScript(src) {
+  if (scriptLoads.has(src)) return scriptLoads.get(src);
+  const pending = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = src;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error("Could not load " + src));
+    document.head.appendChild(script);
+  });
+  scriptLoads.set(src, pending);
+  return pending;
+}
+
+async function ensureAudio() {
+  if (!window.DrawculaAudio) await loadScript("audio.js");
+  if (!window.DrawculaAudio) throw new Error("Audio tools did not load");
+  return window.DrawculaAudio;
+}
+
+async function ensureMp4() {
+  if (typeof muxMp4 !== "function") await loadScript("mp4.js");
+  if (typeof muxMp4 !== "function") throw new Error("MP4 tools did not load");
+}
+
+async function ensureGif() {
+  if (typeof encodeGif !== "function") await loadScript("gif.js");
+  if (typeof encodeGif !== "function") throw new Error("GIF tools did not load");
+}
+
 async function exportMp4() {
+  await ensureMp4();
   const config = await pickAvc();
   const encoded = await encodeFrames(config, 30);
   let audio = null;
-  if (state.mode === "studio" && window.DrawculaAudio && DrawculaAudio.wantsAudio(state.studio)) {
-    setStatus("Mixing audio…");
-    audio = await DrawculaAudio.soundtrackForExport(state.studio, state.durationMs);
+  if (state.mode === "studio") {
+    const audioApi = await ensureAudio();
+    if (audioApi.wantsAudio(state.studio)) {
+      setStatus("Mixing audio…");
+      audio = await audioApi.soundtrackForExport(state.studio, state.durationMs);
+      window.__drawculaAudioExport = audio ? {
+        frames: audio.frameCount,
+        priming: audio.priming,
+        sampleRate: audio.sampleRate,
+        keyTimes: audioApi.keyTimes(state.studio),
+      } : null;
+    } else {
+      window.__drawculaAudioExport = null;
+    }
   }
-  window.__drawculaAudioExport = audio ? {
-    frames: audio.frameCount,
-    priming: audio.priming,
-    sampleRate: audio.sampleRate,
-    keyTimes: DrawculaAudio.keyTimes(state.studio),
-  } : null;
   return muxMp4(encoded.chunks, encoded.width, encoded.height, 30, encoded.description, audio);
 }
 
@@ -1338,6 +1422,7 @@ async function exportWebCodecs() {
 }
 
 async function exportGif() {
+  await ensureGif();
   const fps = exportChoice().gifFps || 12;
   const frames = [];
   let width = 0;
@@ -1393,6 +1478,7 @@ async function exportVideo(button) {
     let blob;
     let how = choice.format;
     let ext = choice.format;
+    setStatus(choice.format === "gif" ? "Loading the GIF encoder…" : "Loading the video encoder…");
     try {
       if (choice.format === "gif") blob = await exportGif();
       else if (choice.format === "webm") blob = await exportWebCodecs();
@@ -1423,13 +1509,17 @@ async function exportVideo(button) {
 }
 
 playBtn.addEventListener("click", playPause);
-document.getElementById("sound").addEventListener("click", () => {
-  if (!window.DrawculaAudio) return;
-  const nextMuted = !DrawculaAudio.isMuted();
-  DrawculaAudio.setMuted(nextMuted);
-  soundLabel();
-  if (!nextMuted && state.playing && state.mode === "studio") startPreviewAudio();
-  setStatus(nextMuted ? "Preview muted." : "Preview sound on.");
+document.getElementById("sound").addEventListener("click", async () => {
+  try {
+    const audioApi = await ensureAudio();
+    const nextMuted = !audioApi.isMuted();
+    audioApi.setMuted(nextMuted);
+    soundLabel();
+    if (!nextMuted && state.playing && state.mode === "studio") startPreviewAudio();
+    setStatus(nextMuted ? "Preview muted." : "Preview sound on.");
+  } catch (err) {
+    setStatus(`Could not turn sound on: ${err.message}`, true);
+  }
 });
 soundLabel();
 examplePlay.addEventListener("click", playPause);
@@ -1558,6 +1648,7 @@ document.getElementById("watermark").addEventListener("change", (ev) => {
 });
 document.getElementById("key-sounds").addEventListener("change", (ev) => {
   state.studio.keySounds = ev.target.checked;
+  syncAudioControls();
   studioChanged(false);
   if (state.playing) startPreviewAudio();
 });
@@ -1576,6 +1667,7 @@ document.getElementById("key-volume").addEventListener("input", (ev) => {
 });
 document.getElementById("music").addEventListener("change", (ev) => {
   state.studio.music = ev.target.checked;
+  syncAudioControls();
   studioChanged(false);
   if (state.playing) startPreviewAudio();
 });
@@ -1764,17 +1856,65 @@ window.addEventListener("paste", (ev) => {
   setStatus("Pasted. The preview is playing.");
 });
 
+function prefersReducedMotion() {
+  return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function typingTarget(target) {
+  const tag = target && target.tagName;
+  return tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT" || (target && target.isContentEditable);
+}
+
+function shortcutsOpen() {
+  const sheet = document.getElementById("shortcuts");
+  return sheet && sheet.open;
+}
+
+function openShortcuts() {
+  const sheet = document.getElementById("shortcuts");
+  if (sheet && !sheet.open) sheet.showModal();
+}
+
+function closeShortcuts() {
+  const sheet = document.getElementById("shortcuts");
+  if (sheet && sheet.open) sheet.close();
+}
+
 window.addEventListener("keydown", (ev) => {
-  const tag = ev.target && ev.target.tagName;
-  if (tag === "TEXTAREA" || tag === "INPUT" || tag === "SELECT") return;
+  if ((ev.ctrlKey || ev.metaKey) && ev.key === "Enter") {
+    ev.preventDefault();
+    const button = state.mode === "studio" ? exportBtn : exampleExport;
+    if (!button.disabled) exportVideo(button);
+    return;
+  }
+  if (ev.key === "?" || (ev.key === "/" && ev.shiftKey)) {
+    if (typingTarget(ev.target) || shortcutsOpen()) return;
+    ev.preventDefault();
+    openShortcuts();
+    return;
+  }
+  if (shortcutsOpen()) return;
+  if (typingTarget(ev.target)) return;
   if (ev.code === "Space") {
     ev.preventDefault();
     playPause();
   } else if (ev.code === "ArrowRight" || ev.code === "ArrowLeft") {
     ev.preventDefault();
-    stepBy(ev.code === "ArrowRight" ? 1 : -1);
+    const dir = ev.code === "ArrowRight" ? 1 : -1;
+    if (ev.shiftKey) stepBy(dir);
+    else scrubBy(dir);
   }
 });
+
+function scrubBy(dir) {
+  if (state.exporting || !state.durationMs) return;
+  state.playing = false;
+  playLabel();
+  stopPreviewAudio();
+  const delta = Math.max(120, Math.round(state.durationMs / 40));
+  state.timeMs = Math.min(state.durationMs, Math.max(0, state.timeMs + dir * delta));
+  render();
+}
 
 function stepBy(dir) {
   if (state.exporting || !state.durationMs) return;
@@ -1791,11 +1931,76 @@ function stepBy(dir) {
   render();
 }
 
-async function boot() {
+function setReadyControls(ready) {
+  for (const id of ["play", "sound", "scrub", "export", "example-play", "example-export", "png", "copy-image", "copy-link", "embed"]) {
+    const el = document.getElementById(id);
+    if (el) el.disabled = !ready;
+  }
+  const stage = document.getElementById("stage-status");
+  const exampleStage = document.getElementById("example-stage-status");
+  if (stage) stage.hidden = ready;
+  if (exampleStage) exampleStage.hidden = ready;
+}
+
+async function loadWasm() {
   const response = await fetch("drawcula.wasm");
   if (!response.ok) throw new Error(`could not load drawcula.wasm (${response.status})`);
+  const type = response.headers.get("content-type") || "";
+  if (type.includes("wasm") && WebAssembly.instantiateStreaming) {
+    try {
+      return await WebAssembly.instantiateStreaming(response.clone(), {});
+    } catch (err) {
+      // Some local servers send the wrong type. Fall back to the bytes.
+    }
+  }
   const bytes = await response.arrayBuffer();
-  const { instance } = await WebAssembly.instantiate(bytes, {});
+  return WebAssembly.instantiate(bytes, {});
+}
+
+async function renderProjects() {
+  const root = document.getElementById("projects");
+  if (!root) return;
+  root.innerHTML = "";
+  let projects = [];
+  try {
+    const response = await fetch("examples/projects.json");
+    if (!response.ok) throw new Error("projects");
+    projects = await response.json();
+  } catch (err) {
+    root.textContent = "Project examples could not be loaded.";
+    return;
+  }
+  for (const project of projects) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = project.label;
+    btn.title = project.blurb || project.label;
+    btn.addEventListener("click", async () => {
+      try {
+        const response = await fetch(project.file);
+        if (!response.ok) throw new Error(`could not load ${project.file}`);
+        state.studio = normalizeStudio(await response.json());
+        fillOptions();
+        renderSteps();
+        studioChanged(false);
+        setMode("studio");
+        setStatus(`${project.label} loaded. ${project.blurb || ""}`.trim());
+      } catch (err) {
+        setStatus(`Could not load ${project.label}: ${err.message}`, true);
+      }
+    });
+    root.appendChild(btn);
+  }
+}
+
+async function boot() {
+  setReadyControls(false);
+  state.studio = loadStudio();
+  fillOptions();
+  renderPresets();
+  renderSteps();
+
+  const { instance } = await loadWasm();
   const e = instance.exports;
   if (e.__wasm_call_ctors) e.__wasm_call_ctors();
   state.wasm = e;
@@ -1803,13 +2008,11 @@ async function boot() {
   state.ptrName = e.blood_alloc(96, 16) >>> 0;
   if (!state.ptrName) throw new Error("could not allocate name memory");
 
-  state.studio = loadStudio();
-  fillOptions();
-  renderPresets();
-  renderSteps();
   persist();
 
   const count = e.drawcula_scene_count();
+  document.getElementById("basics").innerHTML = "";
+  document.getElementById("showcase").innerHTML = "";
   for (let i = 0; i < count; i++) {
     const btn = document.createElement("button");
     btn.type = "button";
@@ -1819,17 +2022,57 @@ async function boot() {
     const group = e.drawcula_scene_group(i) === 1 ? "showcase" : "basics";
     document.getElementById(group).appendChild(btn);
   }
-
   setMode("studio");
-  if (window.DrawculaAudio) DrawculaAudio.setMuted(true);
+  if (prefersReducedMotion()) {
+    state.playing = false;
+    playLabel();
+    stopPreviewAudio();
+    render();
+  }
   soundLabel();
+  setReadyControls(true);
+  document.getElementById("retry").hidden = true;
   window.__drawculaReady = true;
 }
 
-boot().catch((err) => {
+document.getElementById("shortcuts-open").addEventListener("click", openShortcuts);
+document.getElementById("shortcuts-close").addEventListener("click", closeShortcuts);
+document.getElementById("retry").addEventListener("click", () => {
+  document.getElementById("retry").hidden = true;
+  statusEl.classList.remove("error");
+  statusEl.textContent = "Loading the Blood renderer…";
+  const stage = document.getElementById("stage-status");
+  if (stage) {
+    stage.hidden = false;
+    stage.textContent = "Loading the Blood renderer…";
+  }
+  boot().catch(showBootError);
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) {
+    state.lastTs = 0;
+    stopPreviewAudio();
+  } else if (state.playing) {
+    requestAnimationFrame(tick);
+  }
+});
+
+function showBootError(err) {
   console.error(err);
-  statusEl.textContent = `Could not start Drawcula: ${err.message}`;
+  const message = `Could not start Drawcula: ${err.message}`;
+  statusEl.textContent = message;
   statusEl.classList.add("error");
+  const stage = document.getElementById("stage-status");
+  if (stage) {
+    stage.hidden = false;
+    stage.textContent = message;
+  }
+  const retry = document.getElementById("retry");
+  if (retry) retry.hidden = false;
+  setReadyControls(false);
   window.__drawculaReady = false;
   window.__drawculaError = String(err);
-});
+}
+
+boot().catch(showBootError);
