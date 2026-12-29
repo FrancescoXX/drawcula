@@ -1,0 +1,16 @@
+{
+  "name": "drawcula",
+  "version": "0.8.0",
+  "private": true,
+  "description": "Headless renderer for Drawcula animated code videos",
+  "license": "MIT",
+  "bin": {
+    "drawcula": "./cli/drawcula.js"
+  },
+  "scripts": {
+    "drawcula": "node cli/drawcula.js"
+  },
+  "dependencies": {
+    "playwright-core": "1.66.1"
+  }
+}

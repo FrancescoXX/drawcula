@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0
+
+- Headless `drawcula` command renders MP4, GIF, or PNG from a project JSON or share link.
+- Flags for preset, theme, output path, and audio on or off.
+- Example GitHub Action in `docs/render.yml` renders a video from a JSON file in a repo.
+- CI renders a tiny sample and checks it with ffprobe.
+
 ## 0.7.0
 
 - Optional keystroke sounds follow the first snippet as it types. Soft and Typewriter styles, plus a volume control.

@@ -31,3 +31,43 @@ jobs:
 
       - name: WASM build
         run: blood build --target wasm32-unknown-unknown --emit cdylib -o web/drawcula.wasm
+
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install lld and ffmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lld clang ffmpeg
+
+      - name: Install Blood 0.0.26
+        run: |
+          curl -fsSLO https://raw.githubusercontent.com/anomalyco/blood/HEAD/tools/install/install.sh
+          sh install.sh --version 0.0.26
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.blood/bin:$PATH"
+          blood --version
+
+      - name: WASM build
+        run: blood build --target wasm32-unknown-unknown --emit cdylib -o web/drawcula.wasm
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install the CLI
+        run: npm ci
+
+      - name: Render a tiny sample
+        run: |
+          node cli/drawcula.js cli/sample.json -o /tmp/drawcula-sample.mp4 --preset 16:9 --theme vampire --audio on
+          ffprobe -hide_banner -show_streams -show_format /tmp/drawcula-sample.mp4
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of csv=p=0 /tmp/drawcula-sample.mp4 | grep -q '^h264,1280,720$'
+          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name -of csv=p=0 /tmp/drawcula-sample.mp4 | grep -q '^aac$'
+          node cli/drawcula.js cli/sample.json -o /tmp/drawcula-sample.gif --audio off
+          ffprobe -v error -select_streams a -show_entries stream=codec_type -of csv=p=0 /tmp/drawcula-sample.gif | grep -q . && exit 1 || true
+          node cli/drawcula.js cli/sample.json -o /tmp/drawcula-sample.png
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of csv=p=0 /tmp/drawcula-sample.png | grep -q '^png,1280,720$'
