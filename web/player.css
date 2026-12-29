@@ -255,6 +255,41 @@ button:hover, .github:hover, .demo:hover {
   line-height: 1.45;
 }
 
+.code-edit {
+  display: grid;
+  grid-template-columns: 2.2em 1fr;
+  gap: 0;
+  margin-bottom: 6px;
+}
+
+.code-edit textarea { margin: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+
+.line-gutter {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0;
+  background: #0c060a;
+  border: 1px solid var(--line);
+  border-right: 0;
+  border-radius: 10px 0 0 10px;
+  max-height: 220px;
+  overflow: auto;
+}
+
+.line-no {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 0;
+  padding: 0;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.line-no.on, .line-no:hover { color: var(--blood); }
+
 .step-tools button { padding: 4px 8px; font-size: 12px; }
 
 .options {

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+
+- Diff mode shows a +/- gutter and red or green line tint. A step can be marked as a diff, or a pasted git diff becomes a before and after animation.
+- Click a line number in Studio to attach a callout. The chosen line stays lit and the rest of the card dims.
+- Each step can show an optional caption above the code card.
+- Showcase preset: Fixing a bug in Rust.
+
 ## 0.3.0
 
 - Export MP4 (H.264) for X, YouTube, and LinkedIn, with WebM kept as a fallback and a progress bar.

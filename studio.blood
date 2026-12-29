@@ -11,6 +11,8 @@ pub struct Step {
     pub call_line: u32
     pub call_token: str
     pub call_text: str
+    /// Optional caption drawn above the code card.
+    pub caption: str
 }
 
 pub struct Studio {
@@ -66,7 +68,24 @@ pub fn studio_config(mut studio: Studio, theme: u32, aspect: u32, step_ms: u32, 
 pub fn studio_push(mut studio: Studio, lang: str, title: str, code: str) {
     if studio.steps.len() >= 12 { return }
     let clipped: str = if code.len() > 8000 { code[0..8000].clone() } else { code.clone() }
-    studio.steps.push(Step { lang: lang.clone(), title: title.clone(), code: clipped, diff: 0, call_line: 0, call_token: "", call_text: "" })
+    studio.steps.push(Step { lang: lang.clone(), title: title.clone(), code: clipped, diff: 0, call_line: 0, call_token: "", call_text: "", caption: "" })
+}
+
+pub fn studio_caption(mut studio: Studio, caption: str) {
+    if studio.steps.len() == 0 { return }
+    let i: u64 = studio.steps.len() - 1
+    let step: Step = studio.steps[i]
+    let text: str = if caption.len() > 72 { caption[0..72].clone() } else { caption.clone() }
+    studio.steps[i] = Step {
+        lang: step.lang.clone()
+        title: step.title.clone()
+        code: step.code.clone()
+        diff: step.diff
+        call_line: step.call_line
+        call_token: step.call_token.clone()
+        call_text: step.call_text.clone()
+        caption: text
+    }
 }
 
 pub fn studio_mark(mut studio: Studio, diff: u32, call_line: u32, call_token: str, call_text: str) {
@@ -84,6 +103,7 @@ pub fn studio_mark(mut studio: Studio, diff: u32, call_line: u32, call_token: st
         call_line: line
         call_token: token
         call_text: text
+        caption: step.caption.clone()
     }
 }
 
@@ -131,9 +151,13 @@ pub fn paint_studio(engine: Engine, mut px: [u8], time_ms: u32) {
     let step: Step = studio.steps[index.to_u64()]
     let glow: u32 = if studio.fx & 1 != 0 { 1 } else { 0 }
     let nums: u32 = studio.line_numbers
+    if step.caption.len() > 0 {
+        let cap_size: f32 = if frame_width(px).to_f32() > 1400.0 || frame_height(px).to_f32() > 1400.0 { 28.0 } else { 22.0 }
+        draw_text_center(engine.fonts, mut px, .Sans, step.caption, frame_width(px).to_f32() * 0.5, style.y - 16.0, cap_size, theme_cream(studio.theme))
+    }
 
+    let reveal: f32 = if index == 0 && studio.type_first == 1 { std.f32.clamp(u / 0.62, 0.0, 1.0) } else { 1.0 }
     if index == 0 {
-        let reveal: f32 = if studio.type_first == 0 { 1.0 } else { std.f32.clamp(u / 0.62, 0.0, 1.0) }
         let cursor: bool = studio.type_first == 1 && reveal < 1.0
         draw_code_fx_nums(engine.fonts, mut px, style, step.title, step.lang, step.code, reveal, time_ms.to_f32() / 1000.0, cursor, studio.theme, glow, nums)
     } else if step.diff == 1 {
@@ -152,9 +176,12 @@ pub fn paint_studio(engine: Engine, mut px: [u8], time_ms: u32) {
         draw_code_fx_nums(engine.fonts, mut px, style, step.title, step.lang, step.code, 1.0, 0.0, false, studio.theme, glow, nums)
     }
 
-    let settled: bool = index == 0 || u >= 0.64
+    let settled: bool = if index == 0 { reveal >= 1.0 } else { u >= 0.64 }
     if settled && step.call_text.len() > 0 && step.call_line > 0 {
-        paint_callout(engine.fonts, mut px, style, step.code, step.call_line, step.call_token, step.call_text, studio.theme, nums)
+        let row: u32 = if index > 0 && step.diff == 1 {
+            diff_call_row(studio.steps[index.to_u64() - 1].code, step.code, step.call_line)
+        } else { step.call_line }
+        paint_callout(engine.fonts, mut px, style, step.code, step.call_line, row, step.call_token, step.call_text, step.lang, studio.theme, nums)
     }
 
     let label: str = step_caption(index + 1, studio.steps.len().to_u32())
@@ -237,7 +264,8 @@ priv fn studio_card(fonts: Fonts, px: [u8], studio: Studio, index: u32) -> CodeS
     let margin: f32 = (if portrait || square { 36.0 } else { 72.0 }) * scale + studio.pad.to_f32() * scale
     let card_x: f32 = margin
     let card_w: f32 = fw - margin * 2.0
-    let max_h: f32 = fh - (if portrait { 64.0 } else { 56.0 }) * scale - 52.0 * scale
+    let caption_room: f32 = if studio.steps[index.to_u64()].caption.len() > 0 { 36.0 * scale } else { 0.0 }
+    let max_h: f32 = fh - (if portrait { 64.0 } else { 56.0 }) * scale - 52.0 * scale - caption_room
     let step: Step = studio.steps[index.to_u64()]
     let start: f32 = (if portrait { 26.0 } else { 24.0 }) * scale
     let fitted: f32 = fit_font(fonts, step.code, card_w, max_h, start)
@@ -251,8 +279,17 @@ priv fn studio_card(fonts: Fonts, px: [u8], studio: Studio, index: u32) -> CodeS
     let need: f32 = 78.0 * scale + lines.to_f32() * font * 1.45 + 28.0 * scale
     let min_h: f32 = 220.0 * scale
     let card_h: f32 = if need < min_h { min_h } else if need > max_h { max_h } else { need }
-    let card_y: f32 = (fh - card_h) * 0.42
+    let card_y: f32 = std.f32.max((fh - card_h) * 0.42, caption_room + 18.0 * scale)
     CodeStyle { x: card_x, y: card_y, w: card_w, h: card_h, opacity: 1.0, font_size: font, chrome: studio.chrome }
+}
+
+priv fn diff_call_row(from_src: str, to_src: str, call_line: u32) -> u32 {
+    let rows: Vec<DiffRow> = diff_rows("text", "text", from_src, to_src)
+    let found: u32 = call_line
+    for i in 0..rows.len() {
+        if rows[i].kind != 1 && rows[i].line_no == call_line.to_u64() { found = i.to_u32() + 1 }
+    }
+    found
 }
 
 priv fn line_count(code: str) -> u64 {
@@ -327,8 +364,10 @@ test "studio duration follows the step count" {
     assert studio_width(studio) == 1080
     assert studio_height(studio) == 1920
     studio_mark(mut studio, 1, 2, "len", "off by one")
+    studio_caption(mut studio, "Watch the index")
     assert studio.steps[1].diff == 1
     assert studio.steps[1].call_line == 2
+    assert studio.steps[1].caption == "Watch the index"
     studio_config(mut studio, 0, 2, 2000, 0, 5)
     studio_look(mut studio, 100, 1, 1)
     assert studio_width(studio) == 1080

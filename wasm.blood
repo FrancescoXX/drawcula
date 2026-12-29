@@ -103,6 +103,13 @@ pub fn drawcula_studio_mark(handle: u64, diff: u32, call_line: u32, call_token: 
     std.hot.box_put(handle, move engine)
 }
 
+@export("drawcula_studio_caption")
+pub fn drawcula_studio_caption(handle: u64, caption: [u8]) {
+    let engine: Engine = std.hot.box_take(handle)
+    studio_caption(mut engine.studio, decode_bytes(caption))
+    std.hot.box_put(handle, move engine)
+}
+
 priv fn decode_bytes(bytes: [u8]) -> str {
     // Studio sends UTF-8 from the browser. Invalid bytes become an empty snippet
     // so a bad paste cannot trap the renderer.
