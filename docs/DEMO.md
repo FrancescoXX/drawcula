@@ -9,7 +9,7 @@ Use Chrome or Firefox for the MP4 export. If the browser cannot export MP4, Stud
 ## Before you start
 
 1. Open the live demo in a fresh tab.
-2. Leave the window at a normal desktop size. The preview sits above the controls on a phone.
+2. Leave the window at a normal desktop size. On a phone, paste the code first, then Play and Export sit under the preview.
 3. Keep the format on **MP4** and the resolution on **720p**. 720p finishes faster on stage.
 4. Studio opens muted. Press **Sound off** only when you want the room to hear the typing.
 
@@ -39,7 +39,7 @@ print("hello")
 
 2. Studio names the file `snippet.py` and guesses Python.
 3. Press **Play**.
-4. Press **PNG snapshot** if you want a still of the current frame.
+4. Open **Export and share**, then press **PNG snapshot** if you want a still of the current frame.
 
 The same one-liner is in `examples/paste.json`. **Import JSON** loads that file if paste is awkward on the day.
 
@@ -71,7 +71,7 @@ This is the same pair as the default Studio project and `examples/hero.json`.
 
 1. Click the preset **GitHub dark theme**. Press **Play**. One Rust `main` types in on a solid GitHub dark background.
 2. Click the preset **Callout and caption**. The caption sits above the card. Line 2 stays lit with **Last valid index**.
-3. Click a different line number, type a short note, and press **Play** again.
+3. Click a different line number. **Diff, callout, and caption** opens. Type a short note, and press **Play** again.
 4. Click the preset **Diff a bug fix**. The second step paints as a diff: `len(items)` becomes `len(items) - 1`.
 
 Those three presets match `examples/theme.json`, `examples/callout.json`, and `examples/diff.json`.
@@ -96,7 +96,7 @@ On a browser that cannot export MP4, Studio shows: this browser cannot export MP
 
 ## 4:30 — Share and embed
 
-1. Press **Copy share link**.
+1. Open **Export and share**, then press **Copy share link**.
 2. Open that link in a new tab. The same steps, theme, and options come back.
 3. Press **Embed**. Copy the iframe snippet if the host only allows frames. Copy the web component snippet for a docs page.
 

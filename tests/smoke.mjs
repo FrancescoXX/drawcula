@@ -46,6 +46,7 @@ async function run(name, launcher) {
     await page.click('#theme-picker [data-theme="github-dark"]');
     const theme = await page.evaluate(() => document.getElementById("theme").value);
     if (theme !== "github-dark") throw new Error(`${name}: theme ${theme}`);
+    await page.click("#export-more > summary");
     const [png] = await Promise.all([
       page.waitForEvent("download", { timeout: 20000 }),
       page.click("#png"),

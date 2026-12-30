@@ -937,7 +937,10 @@ function syncGutter(card, step) {
       }
       renderSteps();
       studioChanged(false);
-      const note = stepsEl.querySelectorAll(".step")[state.studio.steps.indexOf(step)]?.querySelector('[data-field="call-text"]');
+      const cardNow = stepsEl.querySelectorAll(".step")[state.studio.steps.indexOf(step)];
+      const more = cardNow && cardNow.querySelector(".step-more");
+      if (more && step.callLine === n) more.open = true;
+      const note = cardNow && cardNow.querySelector('[data-field="call-text"]');
       if (note && step.callLine === n) note.focus();
     });
     gutter.appendChild(btn);
@@ -981,24 +984,29 @@ function appendStepCard(step, index) {
           <input data-field="title" value="" title="Filename on the code window">
         </label>
       </div>
-      <label class="field">Caption
-        <input data-field="caption" value="" title="Optional caption shown above the code card">
-      </label>
       <label class="field">Code
         <div class="code-edit">
           <div class="line-gutter" aria-label="Line numbers. Click a line to add a callout."></div>
           <textarea data-field="code" spellcheck="false"></textarea>
         </div>
       </label>
-      <label class="toggle"><input data-field="diff" type="checkbox" ${index === 0 ? "disabled" : ""} title="Show this step as a diff against the previous snippet"> Show as diff</label>
-      <div class="callout-row">
-        <label class="field">Callout note
-          <input data-field="call-text" title="Short note shown next to the selected line">
-        </label>
-        <label class="field">Callout token
-          <input data-field="call-token" title="Optional word on the line for the arrow to point at">
-        </label>
-      </div>
+      <details class="fold step-more">
+        <summary>Diff, callout, and caption</summary>
+        <div class="fold-body">
+          <label class="field">Caption
+            <input data-field="caption" value="" title="Optional caption shown above the code card">
+          </label>
+          <label class="toggle"><input data-field="diff" type="checkbox" ${index === 0 ? "disabled" : ""} title="Show this step as a diff against the previous snippet"> Show as diff</label>
+          <div class="callout-row">
+            <label class="field">Callout note
+              <input data-field="call-text" title="Short note shown next to the selected line">
+            </label>
+            <label class="field">Callout token
+              <input data-field="call-token" title="Optional word on the line for the arrow to point at">
+            </label>
+          </div>
+        </div>
+      </details>
     `;
     card.querySelector('[data-field="title"]').value = step.title;
     card.querySelector('[data-field="caption"]').value = step.caption || "";
@@ -1471,6 +1479,8 @@ function setMode(mode, options) {
   document.getElementById("examples-view").hidden = mode !== "examples";
   document.querySelector(".hero").hidden = mode !== "studio";
   document.getElementById("presets").hidden = mode !== "studio";
+  const presetLabel = document.getElementById("preset-label");
+  if (presetLabel) presetLabel.hidden = mode !== "studio";
   document.getElementById("tab-studio").setAttribute("aria-selected", mode === "studio" ? "true" : "false");
   document.getElementById("tab-examples").setAttribute("aria-selected", mode === "examples" ? "true" : "false");
   if (mode === "studio") {
@@ -2427,6 +2437,8 @@ window.addEventListener("keydown", (ev) => {
   if (shortcutsOpen()) return;
   if (typingTarget(ev.target)) return;
   if (ev.code === "Space") {
+    const tag = ev.target && ev.target.tagName;
+    if (tag === "SUMMARY" || tag === "BUTTON" || tag === "A") return;
     ev.preventDefault();
     playPause();
   } else if (ev.code === "ArrowRight" || ev.code === "ArrowLeft") {
