@@ -36,6 +36,15 @@
       pad: Number.isFinite(Number(raw.pad)) ? Math.min(40, Math.max(0, Number(raw.pad))) : 16,
       bg: raw.bg === "solid" || raw.bg === "transparent" ? raw.bg : "gradient",
       radius: Number.isFinite(Number(raw.radius)) ? Math.min(28, Math.max(0, Number(raw.radius))) : 18,
+      intro: raw.intro === true,
+      outro: raw.outro === true,
+      lower: raw.lower === true,
+      cardStyle: raw.cardStyle === 1 || raw.cardStyle === 2 ? raw.cardStyle : 0,
+      speed: Number.isFinite(Number(raw.speed)) ? Math.min(2, Math.max(0.5, Number(raw.speed))) : 1,
+      cardTitle: String(raw.cardTitle || "").slice(0, 64),
+      cardSubtitle: String(raw.cardSubtitle || "").slice(0, 80),
+      handle: String(raw.handle || "").slice(0, 32),
+      repo: String(raw.repo || "").slice(0, 80),
       keySounds: raw.keySounds !== false,
       keyStyle: raw.keyStyle === "typewriter" ? "typewriter" : "soft",
       keyVolume: Number.isFinite(Number(raw.keyVolume)) ? Math.min(100, Math.max(0, Number(raw.keyVolume))) : 42,
@@ -91,6 +100,15 @@
     wasm.drawcula_studio_look(handle, studio.fontPct >>> 0, studio.lineNumbers ? 1 : 0, studio.res === "1080" ? 1 : 0);
     wasm.drawcula_studio_frame(handle, studio.watermark ? 1 : 0, studio.chrome >>> 0, studio.pad >>> 0);
     if (wasm.drawcula_studio_style) wasm.drawcula_studio_style(handle, studio.bg === "solid" ? 1 : studio.bg === "transparent" ? 2 : 0, studio.radius >>> 0);
+    if (wasm.drawcula_studio_kit) {
+      const pct = Math.round((Number(studio.speed) || 1) * 100);
+      wasm.drawcula_studio_kit(handle, studio.intro ? 1 : 0, studio.outro ? 1 : 0, studio.lower ? 1 : 0, studio.cardStyle >>> 0, pct);
+      const title = writeBytes(wasm, studio.cardTitle || "");
+      const subtitle = writeBytes(wasm, studio.cardSubtitle || "");
+      const author = writeBytes(wasm, studio.handle || "");
+      const repo = writeBytes(wasm, studio.repo || "");
+      wasm.drawcula_studio_credit(handle, title.ptr, title.len, subtitle.ptr, subtitle.len, author.ptr, author.len, repo.ptr, repo.len);
+    }
     for (const step of studio.steps) {
       const lang = writeBytes(wasm, step.lang);
       const title = writeBytes(wasm, step.title || "snippet");

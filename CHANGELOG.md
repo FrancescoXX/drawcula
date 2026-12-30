@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.12.0
+
+- Optional title card, outro card, and author handle. They stay off until you turn them on.
+- Card styles: Title, Rule, and Mark. The outro can say Follow and a repo URL.
+- Speed from 0.5x to 2x, a total duration readout, and Fit length for 15, 30, or 60 seconds.
+- Share links, project JSON, the CLI, and the embed player keep these settings. Old links look the same.
+- Existing scenes are unchanged.
+
 ## 0.11.0
 
 - Studio checks whether the browser can export MP4 or WebM before it starts. If the format is unavailable, it says so and keeps GIF export and PNG snapshot available.

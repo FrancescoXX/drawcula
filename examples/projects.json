@@ -6,5 +6,6 @@
   { "file": "examples/caption.json", "label": "Tall caption", "blurb": "A 9:16 frame with a caption, for a Short." },
   { "file": "examples/audio.json", "label": "Keystroke sounds", "blurb": "Soft clicks follow the typing. Turn Sound on to hear them." },
   { "file": "examples/languages.json", "label": "Four languages", "blurb": "Blood, TypeScript, Kotlin, and SQL, one after another." },
-  { "file": "examples/hello.json", "label": "Blood to Python", "blurb": "The embed sample: hello in Blood, then in Python." }
+  { "file": "examples/hello.json", "label": "Blood to Python", "blurb": "The embed sample: hello in Blood, then in Python." },
+  { "file": "examples/creator.json", "label": "Title and outro", "blurb": "A title card, an author handle, and a follow card." }
 ]

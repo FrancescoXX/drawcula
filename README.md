@@ -33,6 +33,8 @@ Callouts: click a line number, then type a short note. That line stays lit.
 
 Captions: type a caption on the step. It sits above the code card.
 
+Creator kit: turn on a title card, an outro card, or the author handle. Speed runs from 0.5x to 2x. Fit length aims the video at 15, 30, or 60 seconds. These stay off until you turn them on, and they travel with the share link.
+
 Audio: keystroke sounds are on by default for the export. Studio preview starts muted. Press **Sound off** to hear the preview. The ambient bed is optional. MP4 exports carry the soundtrack. GIF exports stay silent.
 
 Copy this project, then use **Import JSON** in Studio:

@@ -1,0 +1,30 @@
+{
+  "theme": "vampire",
+  "aspect": "16:9",
+  "stepSec": 2.5,
+  "typeFirst": true,
+  "glow": true,
+  "drip": false,
+  "embers": false,
+  "intro": true,
+  "outro": true,
+  "lower": true,
+  "cardStyle": 1,
+  "speed": 1,
+  "cardTitle": "Night builds",
+  "cardSubtitle": "Rust, then Blood",
+  "handle": "francesco",
+  "repo": "github.com/FrancescoXX/drawcula",
+  "steps": [
+    {
+      "lang": "rust",
+      "title": "longer.rs",
+      "code": "fn longer<'a>(x: &'a str, y: &'a str) -> &'a str {\n    if x.len() >= y.len() { x } else { y }\n}\n"
+    },
+    {
+      "lang": "blood",
+      "title": "longer.blood",
+      "code": "fn longer(x: str, y: str) -> view str {\n    if x.len() >= y.len() { x } else { y }\n}\n"
+    }
+  ]
+}

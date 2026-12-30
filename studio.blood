@@ -39,10 +39,46 @@ pub struct Studio {
     pub bg: u32
     /// Corner radius of the code card, 0 to 28.
     pub radius: u32
+    /// 1 paints a title card before the code. Off by default.
+    pub intro: u32
+    /// 1 paints an outro card after the code. Off by default.
+    pub outro: u32
+    /// 1 paints the author handle during the code. Off by default.
+    pub lower: u32
+    /// 0 centered title, 1 ruled title, 2 initials mark.
+    pub card_style: u32
+    /// Playback speed as a percent. 100 is real time. 50 to 200.
+    pub speed_pct: u32
+    pub card_title: str
+    pub card_subtitle: str
+    pub handle: str
+    pub repo: str
 }
 
 pub fn studio_new() -> Studio {
-    Studio { steps: [], theme: 0, aspect: 0, step_ms: 4500, type_first: 1, fx: 7, font_pct: 100, line_numbers: 1, res: 0, watermark: 1, chrome: 0, pad: 16, bg: 0, radius: 18 }
+    Studio {
+        steps: [], theme: 0, aspect: 0, step_ms: 4500, type_first: 1, fx: 7, font_pct: 100, line_numbers: 1, res: 0, watermark: 1, chrome: 0, pad: 16, bg: 0, radius: 18,
+        intro: 0, outro: 0, lower: 0, card_style: 0, speed_pct: 100, card_title: "", card_subtitle: "", handle: "", repo: ""
+    }
+}
+
+pub fn studio_kit(mut studio: Studio, intro: u32, outro: u32, lower: u32, card_style: u32, speed_pct: u32) {
+    studio.intro = if intro == 0 { 0 } else { 1 }
+    studio.outro = if outro == 0 { 0 } else { 1 }
+    studio.lower = if lower == 0 { 0 } else { 1 }
+    studio.card_style = if card_style > 2 { 0 } else { card_style }
+    studio.speed_pct = if speed_pct < 50 { 50 } else if speed_pct > 200 { 200 } else { speed_pct }
+}
+
+pub fn studio_credit(mut studio: Studio, title: str, subtitle: str, handle: str, repo: str) {
+    studio.card_title = clip_text(title, 64)
+    studio.card_subtitle = clip_text(subtitle, 80)
+    studio.handle = clip_text(handle, 32)
+    studio.repo = clip_text(repo, 80)
+}
+
+priv fn clip_text(text: str, max: u64) -> str {
+    if text.len() > max { text[0..max].clone() } else { text.clone() }
 }
 
 pub fn studio_frame(mut studio: Studio, watermark: u32, chrome: u32, pad: u32) {
@@ -132,8 +168,35 @@ pub fn studio_height(studio: Studio) -> u32 {
     } else if studio.res == 1 { 1080 } else { 720 }
 }
 
-pub fn studio_duration_ms(studio: Studio) -> u32 {
+priv fn studio_speed(studio: Studio) -> u32 {
+    if studio.speed_pct < 50 { 100 } else if studio.speed_pct > 200 { 200 } else { studio.speed_pct }
+}
+
+priv fn card_ms() -> u32 {
+    2500
+}
+
+priv fn code_duration_ms(studio: Studio) -> u32 {
     if studio.steps.len() == 0 { 0 } else { studio.step_ms * studio.steps.len().to_u32() }
+}
+
+priv fn content_duration_ms(studio: Studio) -> u32 {
+    let ms: u32 = code_duration_ms(studio)
+    if studio.steps.len() == 0 { return ms }
+    if studio.intro == 1 { ms += card_ms() }
+    if studio.outro == 1 { ms += card_ms() }
+    ms
+}
+
+pub fn studio_duration_ms(studio: Studio) -> u32 {
+    let content: u32 = content_duration_ms(studio)
+    let speed: u32 = studio_speed(studio)
+    if speed == 100 { content } else { ((content.to_u64() * 100) / speed.to_u64()).to_u32() }
+}
+
+priv fn studio_clock(studio: Studio, wall_ms: u32) -> u32 {
+    let speed: u32 = studio_speed(studio)
+    if speed == 100 { wall_ms } else { ((wall_ms.to_u64() * speed.to_u64()) / 100).to_u32() }
 }
 
 pub fn paint_studio(engine: Engine, mut px: [u8], time_ms: u32) {
@@ -149,11 +212,26 @@ pub fn paint_studio(engine: Engine, mut px: [u8], time_ms: u32) {
         return
     }
 
+    let clock: u32 = studio_clock(studio, time_ms)
+    let intro_ms: u32 = if studio.intro == 1 { card_ms() } else { 0 }
+    let code_ms: u32 = code_duration_ms(studio)
+    if studio.intro == 1 && clock < intro_ms {
+        paint_title_card(engine.fonts, mut px, studio, false)
+        if studio.watermark == 1 { paint_watermark(engine.fonts, mut px, studio.theme) }
+        return
+    }
+    if studio.outro == 1 && clock >= intro_ms + code_ms {
+        paint_title_card(engine.fonts, mut px, studio, true)
+        if studio.watermark == 1 { paint_watermark(engine.fonts, mut px, studio.theme) }
+        return
+    }
+    let code_time: u32 = if clock > intro_ms { clock - intro_ms } else { 0 }
+
     let step_ms: u32 = if studio.step_ms == 0 { 4500 } else { studio.step_ms }
     let last: u32 = studio.steps.len().to_u32() - 1
-    let raw_index: u32 = time_ms / step_ms
+    let raw_index: u32 = code_time / step_ms
     let index: u32 = if raw_index > last { last } else { raw_index }
-    let local: u32 = if time_ms >= studio_duration_ms(studio) { step_ms } else { time_ms - index * step_ms }
+    let local: u32 = if code_time >= code_ms { step_ms } else { code_time - index * step_ms }
     let u: f32 = local.to_f32() / step_ms.to_f32()
 
     let style: CodeStyle = studio_card(engine.fonts, px, studio, index)
@@ -168,7 +246,7 @@ pub fn paint_studio(engine: Engine, mut px: [u8], time_ms: u32) {
     let reveal: f32 = if index == 0 && studio.type_first == 1 { std.f32.clamp(u / 0.62, 0.0, 1.0) } else { 1.0 }
     if index == 0 {
         let cursor: bool = studio.type_first == 1 && reveal < 1.0
-        draw_code_fx_nums(engine.fonts, mut px, style, step.title, step.lang, step.code, reveal, time_ms.to_f32() / 1000.0, cursor, studio.theme, glow, nums)
+        draw_code_fx_nums(engine.fonts, mut px, style, step.title, step.lang, step.code, reveal, code_time.to_f32() / 1000.0, cursor, studio.theme, glow, nums)
     } else if step.diff == 1 {
         let prev: Step = studio.steps[index.to_u64() - 1]
         let p: f32 = if u < 0.64 { u / 0.64 } else { 1.0 }
@@ -197,7 +275,104 @@ pub fn paint_studio(engine: Engine, mut px: [u8], time_ms: u32) {
     let cx: f32 = frame_width(px).to_f32() * 0.5
     let cy: f32 = frame_height(px).to_f32() - 22.0
     draw_text_center(engine.fonts, mut px, .Sans, label, cx, cy, 18.0, theme_muted(studio.theme))
+    if studio.lower == 1 { paint_lower_third(engine.fonts, mut px, studio) }
     if studio.watermark == 1 { paint_watermark(engine.fonts, mut px, studio.theme) }
+}
+
+priv fn bare_handle(handle: str) -> str {
+    if handle.len() > 0 && handle.byte(0) == '@' { handle[1..handle.len()].clone() } else { handle.clone() }
+}
+
+priv fn shown_handle(handle: str) -> str {
+    let bare: str = bare_handle(handle)
+    if bare.len() == 0 { return "" }
+    let out: str = "@"
+    out.push(bare)
+    out
+}
+
+priv fn initial_mark(handle: str) -> str {
+    let bare: str = bare_handle(handle)
+    if bare.len() == 0 { return "D" }
+    let b: u8 = bare.byte(0)
+    if b >= 'a' && b <= 'z' { b = b - 32 }
+    if b < 32 || b > 126 { return "D" }
+    let bytes: std.bytes.Bytes = std.bytes.Bytes.new()
+    bytes.push_byte(b)
+    bytes.to_str() catch { Malformed => "D" }
+}
+
+priv fn fit_line(face: Face, text: str, max_w: f32, start: f32) -> f32 {
+    let size: f32 = start
+    let guard: u32 = 0
+    while size > 16.0 && guard < 18 {
+        if text_width(face, text, size) <= max_w { return size }
+        size -= 2.0
+        guard += 1
+    }
+    size
+}
+
+priv fn paint_title_card(fonts: Fonts, mut px: [u8], studio: Studio, outro: bool) {
+    let fw: f32 = frame_width(px).to_f32()
+    let fh: f32 = frame_height(px).to_f32()
+    let portrait: bool = fh > fw
+    let title: str = if outro {
+        let who: str = shown_handle(studio.handle)
+        if who.len() == 0 { "Follow along" } else {
+            let line: str = "Follow "
+            line.push(who)
+            line
+        }
+    } else if studio.card_title.len() == 0 { "Untitled" } else { studio.card_title.clone() }
+    let subtitle: str = if outro { studio.repo.clone() } else { studio.card_subtitle.clone() }
+    let handle: str = shown_handle(studio.handle)
+    let max_w: f32 = fw * (if portrait { 0.82 } else { 0.72 })
+    let title_size: f32 = fit_line(.Display, title, max_w, if portrait { 54.0 } else { 64.0 })
+    let cx: f32 = fw * 0.5
+    let cy: f32 = fh * 0.46
+
+    if studio.card_style == 2 {
+        let mark: str = initial_mark(studio.handle)
+        let box_s: f32 = if portrait { 72.0 } else { 84.0 }
+        let box_x: f32 = cx - box_s * 0.5
+        let box_y: f32 = cy - title_size - box_s - 18.0
+        fill_round_rect(mut px, box_x, box_y, box_s, box_s, 8.0, theme_line(studio.theme))
+        fill_round_rect(mut px, box_x + 2.0, box_y + 2.0, box_s - 4.0, box_s - 4.0, 6.0, theme_panel(studio.theme))
+        draw_text_center(fonts, mut px, .Display, mark, cx, box_y + box_s * 0.68, box_s * 0.48, theme_cream(studio.theme))
+    }
+
+    draw_text_center(fonts, mut px, .Display, title, cx, cy, title_size, theme_cream(studio.theme))
+    if studio.card_style == 1 {
+        let rule_w: f32 = if portrait { 72.0 } else { 96.0 }
+        fill_rect(mut px, cx - rule_w * 0.5, cy + 16.0, rule_w, 2.0, theme_accent(studio.theme))
+    }
+    if subtitle.len() > 0 {
+        let sub_size: f32 = fit_line(.Sans, subtitle, max_w, if portrait { 22.0 } else { 26.0 })
+        let sub_y: f32 = cy + (if studio.card_style == 1 { 52.0 } else { 42.0 })
+        draw_text_center(fonts, mut px, .Sans, subtitle, cx, sub_y, sub_size, theme_muted(studio.theme))
+    }
+    if !outro && handle.len() > 0 {
+        draw_text_center(fonts, mut px, .Sans, handle, cx, fh - 48.0, 20.0, theme_muted(studio.theme))
+    }
+}
+
+priv fn paint_lower_third(fonts: Fonts, mut px: [u8], studio: Studio) {
+    let handle: str = shown_handle(studio.handle)
+    if handle.len() == 0 { return }
+    let fw: f32 = frame_width(px).to_f32()
+    let fh: f32 = frame_height(px).to_f32()
+    let portrait: bool = fh > fw
+    let size: f32 = if portrait || fw > 1400.0 { 22.0 } else { 18.0 }
+    let pad_x: f32 = 14.0
+    let text_w: f32 = text_width(.Sans, handle, size)
+    let bar_w: f32 = text_w + pad_x * 2.0
+    let bar_h: f32 = size + 16.0
+    let x: f32 = if portrait { 28.0 } else { 36.0 }
+    let y: f32 = fh - bar_h - (if portrait { 52.0 } else { 46.0 })
+    fill_round_rect(mut px, x, y, bar_w, bar_h, 4.0, with_alpha(theme_panel(studio.theme), 0.92))
+    fill_rect(mut px, x, y, 3.0, bar_h, theme_accent(studio.theme))
+    let _ = draw_text(fonts, mut px, .Sans, handle, x + pad_x, y + bar_h - 10.0, size, theme_cream(studio.theme))
 }
 
 priv fn paint_watermark(fonts: Fonts, mut px: [u8], theme: u32) {
@@ -408,4 +583,14 @@ test "studio duration follows the step count" {
     studio_style(mut studio, 9, 40)
     assert studio.bg == 0
     assert studio.radius == 28
+    assert studio_duration_ms(studio) == 4000
+    studio_kit(mut studio, 1, 1, 1, 2, 100)
+    studio_credit(mut studio, "Night builds", "A short cut", "francesco", "github.com/FrancescoXX/drawcula")
+    assert studio.intro == 1
+    assert studio.card_style == 2
+    assert studio_duration_ms(studio) == 9000
+    studio_kit(mut studio, 1, 1, 0, 1, 200)
+    assert studio_duration_ms(studio) == 4500
+    studio_kit(mut studio, 0, 0, 0, 0, 100)
+    assert studio_duration_ms(studio) == 4000
 }
