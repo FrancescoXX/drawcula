@@ -13,7 +13,9 @@
 print("hello")
 ```
 
-3. Press **Export**. Drawcula downloads an MP4.
+3. Press **Export**. Drawcula downloads an MP4. If the browser cannot export MP4, Studio says so. GIF export and PNG snapshot still work.
+
+A five-minute live demo script is in [docs/DEMO.md](docs/DEMO.md).
 
 That is the whole loop. Space plays or pauses. `?` lists the shortcuts.
 

@@ -513,7 +513,14 @@ function stopPreviewAudio() {
 
 function startPreviewAudio() {
   if (state.mode !== "studio" || !window.DrawculaAudio || DrawculaAudio.isMuted()) return;
-  DrawculaAudio.startPreview(state.studio, state.timeMs, state.durationMs);
+  try {
+    const started = DrawculaAudio.startPreview(state.studio, state.timeMs, state.durationMs);
+    if (started === false && DrawculaAudio.wantsAudio(state.studio)) {
+      setStatus("Preview sound is unavailable in this browser. The animation still plays.", true);
+    }
+  } catch (err) {
+    setStatus("Preview sound is unavailable in this browser. The animation still plays.", true);
+  }
 }
 
 function soundLabel() {
@@ -1705,12 +1712,69 @@ async function exportGif() {
   return encodeGif(frames, width, height, fps);
 }
 
-async function exportMediaRecorder() {
-  const canvas = activeCanvas();
-  if (typeof MediaRecorder === "undefined" || !canvas.captureStream) {
-    throw new Error("MediaRecorder is not available");
+function recorderMime(preferMp4) {
+  if (typeof MediaRecorder === "undefined" || typeof MediaRecorder.isTypeSupported !== "function") return "";
+  const types = preferMp4
+    ? ["video/mp4", "video/webm;codecs=vp8", "video/webm"]
+    : ["video/webm;codecs=vp8", "video/webm", "video/mp4"];
+  for (const type of types) {
+    try {
+      if (MediaRecorder.isTypeSupported(type)) return type;
+    } catch (err) { /* some browsers throw on unknown types */ }
   }
-  const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp8") ? "video/webm;codecs=vp8" : "video/webm";
+  return "";
+}
+
+function canRecordVideo(preferMp4) {
+  const canvas = activeCanvas();
+  return !!(canvas && typeof canvas.captureStream === "function" && recorderMime(preferMp4));
+}
+
+function unsupportedExportMessage(format) {
+  const label = format === "webm" ? "WebM" : "MP4";
+  return `This browser cannot export ${label}. GIF export and PNG snapshot still work here. Chrome and Firefox can export ${label}.`;
+}
+
+async function canEncodeAvc() {
+  if (typeof VideoEncoder === "undefined" || typeof VideoFrame === "undefined") return false;
+  try {
+    await pickAvc();
+    return true;
+  } catch (err) {
+    return false;
+  }
+}
+
+async function canEncodeVp8() {
+  if (typeof VideoEncoder === "undefined" || typeof VideoFrame === "undefined") return false;
+  try {
+    const canvas = exportCanvas();
+    const support = await VideoEncoder.isConfigSupported({
+      codec: "vp8",
+      width: canvas.width,
+      height: canvas.height,
+      bitrate: 4_000_000,
+      framerate: 30,
+    });
+    return !!support.supported;
+  } catch (err) {
+    return false;
+  }
+}
+
+async function videoFormatReady(format) {
+  if (format === "gif") return true;
+  if (format === "mp4") return (await canEncodeAvc()) || canRecordVideo(true);
+  if (format === "webm") return (await canEncodeVp8()) || canRecordVideo(false);
+  return false;
+}
+
+async function exportMediaRecorder(preferMp4) {
+  const canvas = activeCanvas();
+  const mime = recorderMime(!!preferMp4);
+  if (!mime || !canvas.captureStream) {
+    throw new Error(unsupportedExportMessage(preferMp4 ? "mp4" : "webm"));
+  }
   const stream = canvas.captureStream(30);
   const recorder = new MediaRecorder(stream, { mimeType: mime });
   const parts = [];
@@ -1727,7 +1791,7 @@ async function exportMediaRecorder() {
   playLabel();
   recorder.stop();
   await done;
-  return new Blob(parts, { type: "video/webm" });
+  return new Blob(parts, { type: mime });
 }
 
 async function ensureMainWasm() {
@@ -1749,9 +1813,16 @@ async function exportVideo(button) {
   postPreview({ type: "halt" });
   setStatus("Exporting…");
   try {
+    const choice = exportChoice();
+    if (choice.format !== "gif" && !(await videoFormatReady(choice.format))) {
+      const message = unsupportedExportMessage(choice.format);
+      setStatus(message, true);
+      window.__drawculaExport = { ok: false, error: message, unsupported: true };
+      progressEl().hidden = true;
+      return;
+    }
     await ensureMainWasm();
     if (state.mode === "studio") syncStudio();
-    const choice = exportChoice();
     let blob;
     let how = choice.format;
     let ext = choice.format;
@@ -1762,10 +1833,13 @@ async function exportVideo(button) {
       else blob = await exportMp4();
     } catch (err) {
       if (choice.format === "gif") throw err;
+      if (!canRecordVideo(choice.format === "mp4")) {
+        throw new Error(unsupportedExportMessage(choice.format));
+      }
       how = "MediaRecorder";
-      ext = "webm";
-      setStatus(`WebCodecs unavailable (${err.message}). Falling back to WebM…`);
-      blob = await exportMediaRecorder();
+      setStatus(`WebCodecs unavailable (${err.message}). Falling back to the browser recorder…`);
+      blob = await exportMediaRecorder(choice.format === "mp4");
+      ext = blob.type.includes("mp4") ? "mp4" : "webm";
     }
     const base = state.mode === "studio" ? "drawcula-studio" : `drawcula-${(SCENES[state.scene] && SCENES[state.scene].name) || "scene"}`;
     const name = `${base}.${ext}`;
@@ -1774,9 +1848,11 @@ async function exportVideo(button) {
     setStatus(`Exported ${name} with ${how} (${Math.round(blob.size / 1024)} KB)`);
     window.__drawculaExport = { ok: true, how, size: blob.size, name, width: state.width, height: state.height, blob };
   } catch (err) {
-    console.error(err);
-    setStatus(`Export failed: ${err.message}`, true);
-    window.__drawculaExport = { ok: false, error: String(err) };
+    const message = err && err.message ? err.message : String(err);
+    const friendly = /cannot export|still work here/i.test(message);
+    if (!friendly) console.error(err);
+    setStatus(friendly ? message : `Export failed: ${message}`, true);
+    window.__drawculaExport = { ok: false, error: friendly ? message : String(err), unsupported: friendly };
     progressEl().hidden = true;
   } finally {
     state.exporting = false;
