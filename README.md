@@ -43,7 +43,7 @@ Templates: open the Examples tab and click a creator format. Before / After refa
 
 Audio: keystroke sounds are on by default for the export. Studio preview starts muted. Press **Sound off** to hear the preview. The ambient bed is optional. MP4 exports carry the soundtrack. GIF exports stay silent.
 
-Copy this project, then use **Import JSON** in Studio:
+Copy this project, then open **Export and share** and use **Import JSON**:
 
 ```json
 {
@@ -65,7 +65,7 @@ Save the same shape with **Download JSON**. Ready files are in [`examples/`](exa
 
 ## Share links
 
-**Copy share link** puts the current animation in the address bar. Opening the link restores the same steps, theme, and options.
+Open **Export and share**, then **Copy share link**. That puts the current animation in the address bar. Opening the link restores the same steps, theme, and options.
 
 This link opens the GitHub dark hello:
 

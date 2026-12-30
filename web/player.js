@@ -749,7 +749,7 @@ function detectLanguage(code, filename) {
   if (/\blet mut\b/.test(src) || /\bimpl\b/.test(src)) scores.rust += 2;
   if (/\bpackage\s+\w+/.test(src) || /\bfunc\s+\w+/.test(src) || /:=/.test(src)) scores.go += 4;
   if (/^\s*def\s+\w+/m.test(src) || (/^\s*import\s+\w+/m.test(src) && /:\s*$/m.test(src))) scores.python += 3;
-  if (/\bprint\(/.test(src) && !/\bconsole\./.test(src)) scores.python += 1;
+  if (/\bprint\(/.test(src) && !/\bconsole\./.test(src) && !/\bfn\b/.test(src)) scores.python += 3;
   if (/\binterface\b/.test(src) || /:\s*(string|number|boolean)\b/.test(src)) scores.typescript += 3;
   if (/\bfunction\b/.test(src) || /\bconsole\.log\b/.test(src) || /\bconst\b/.test(src)) scores.javascript += 2;
   if (/#include\s*[<"]/.test(src) || /\bint\s+main\s*\(/.test(src)) scores.c += 4;

@@ -1,10 +1,16 @@
 # Changelog
 
+## 0.15.0
+
+- Pasting `print("hello")` into the default snippet now guesses Python and names the file `snippet.py`.
+- The live demo script matches the v0.14 Studio labels and the closed Export and share section.
+- Changelog entries for 0.6 through 0.14 are shorter and use the same shape.
+
 ## 0.14.0
 
 - Studio opens on paste, language, theme, presets, Play, and Export.
-- Diff, callouts, captions, look, timing, creator kit, audio, and extra export actions sit in labeled sections that stay closed until you open them.
-- Every earlier control is still there, and the keyboard can reach each section.
+- Diff, callouts, captions, Look, Timing, Creator kit, Audio, and Export and share sit in labeled sections that stay closed until you open them.
+- Clicking a line number opens Diff, callout, and caption so the note field is ready.
 - Share links keep the same animation. The share panel still appears after an export.
 
 ## 0.13.0
@@ -12,17 +18,16 @@
 - After an export, Studio shows a share panel. X, LinkedIn, Bluesky, and Reddit open a compose page with a short caption and the share link. You post it yourself.
 - Copy caption copies a short line with the language, what the snippet shows, and the share link. #buildinpublic stays off until you turn it on.
 - On a phone that supports it, Share file opens the system share sheet with the exported file.
-- Templates gallery: Before / After refactor, Explain an algorithm in 3 steps, Release notes / changelog, Bug hunt, Rust to Blood, and Tip of the day.
-- Each template has a static page with its own title and description. The share preview card stays the existing Drawcula image.
-- Share links without a template stay the same. The share panel stays hidden until an export finishes.
+- Templates: Before / After refactor, Explain an algorithm in 3 steps, Release notes / changelog, Bug hunt, Rust to Blood, and Tip of the day.
+- Each template has a static page with its own title and description.
+- Share links without a template stay the same.
 
 ## 0.12.0
 
 - Optional title card, outro card, and author handle. They stay off until you turn them on.
 - Card styles: Title, Rule, and Mark. The outro can say Follow and a repo URL.
 - Speed from 0.5x to 2x, a total duration readout, and Fit length for 15, 30, or 60 seconds.
-- Share links, project JSON, the CLI, and the embed player keep these settings. Old links look the same.
-- Existing scenes are unchanged.
+- Share links, project JSON, the CLI, and the embed player keep these settings.
 
 ## 0.11.0
 
@@ -37,7 +42,7 @@
 - Studio preview paints in a Worker, so the page stays responsive while the animation plays.
 - The main thread loads the renderer when an export, a transparent PNG, or a browser without Workers needs it.
 - Preview frames pause when the tab is hidden or the canvas is off screen.
-- The preview paints the first frame, then starts when you press Play or use the page.
+- The preview paints the first frame, then starts when you press Play.
 - Existing share links keep working.
 
 ## 0.9.0
@@ -47,7 +52,7 @@
 - Fonts load as WOFF2. The MP4, GIF, and audio tools load when an export or the sound button needs them.
 - The Examples tab lists short project files. One click opens a project in Studio.
 - Ready project JSON files in `examples/` work with the CLI and the embed player.
-- README starts with a 30-second quick start, then Studio, share links, embed, CLI, and Blood scenes.
+- README starts with a short quick start, then Studio, share links, embed, CLI, and Blood scenes.
 - Existing share links keep working.
 
 ## 0.8.0
@@ -59,12 +64,11 @@
 
 ## 0.7.0
 
-- Optional keystroke sounds follow the first snippet as it types. Soft and Typewriter styles, plus a volume control.
+- Keystroke sounds follow the first snippet as it types. Soft and Typewriter styles, plus a volume control.
 - Optional ambient bed, generated in the browser, with its own volume.
-- Studio preview starts muted. Sound off / Sound on sits next to Play.
+- Studio preview starts muted. Sound off and Sound on sit next to Play.
 - MP4 exports include an AAC track when keystrokes or the ambient bed are on. GIF exports stay silent.
 - Share links without audio fields still open. Missing fields use the Studio defaults.
-- The embed page now declares the Drawcula icon, so the browser does not ask the site root for a missing favicon.
 
 ## 0.6.0
 

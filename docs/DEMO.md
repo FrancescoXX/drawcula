@@ -8,10 +8,10 @@ Use Chrome or Firefox for the MP4 export. If the browser cannot export MP4, Stud
 
 ## Before you start
 
-1. Open the live demo in a fresh tab.
-2. Leave the window at a normal desktop size. On a phone, paste the code first, then Play and Export sit under the preview.
-3. Keep the format on **MP4** and the resolution on **720p**. 720p finishes faster on stage.
-4. Studio opens muted. Press **Sound off** only when you want the room to hear the typing.
+1. Open the live demo in a fresh tab, at 1920×1080.
+2. Studio opens on paste, language, theme, presets, Play, and Export. Leave **Export and share** closed. The defaults are already **MP4** and **720p**.
+3. Studio opens muted. Press **Sound off** only when you want the room to hear the typing.
+4. On a phone, paste the code first. Play and Export stay at the bottom of the screen.
 
 Studio starts on the Rust to <span style="color:#ff6b7d">Blood</span> pair:
 
@@ -27,21 +27,21 @@ That pair is the hero moment. You can play it immediately.
 3. Let `longer.rs` type in, then morph into `longer.blood`.
 4. Point at the callout on line 2: **Compare the lengths**.
 
-Theme stays **Vampire**. That is the default.
+Theme stays **Vampire**. That is the default. The theme picker sits above the first snippet.
 
 ## 0:45 — Paste a first snippet
 
-1. Click the code box on the first step, select all, and paste:
+1. Click the code box on Snippet 1, select all, and paste:
 
 ```python
 print("hello")
 ```
 
-2. Studio names the file `snippet.py` and guesses Python.
-3. Press **Play**.
+2. Studio names the file `snippet.py` and guesses Python. The preview starts on its own.
+3. If the preview is paused, press **Play**.
 4. Open **Export and share**, then press **PNG snapshot** if you want a still of the current frame.
 
-The same one-liner is in `examples/paste.json`. **Import JSON** loads that file if paste is awkward on the day.
+The same one-liner is in `examples/paste.json`. Open **Export and share**, then **Import JSON**, if paste is awkward on the day.
 
 ## 1:30 — Rust to Blood
 
@@ -71,7 +71,7 @@ This is the same pair as the default Studio project and `examples/hero.json`.
 
 1. Click the preset **GitHub dark theme**. Press **Play**. One Rust `main` types in on a solid GitHub dark background.
 2. Click the preset **Callout and caption**. The caption sits above the card. Line 2 stays lit with **Last valid index**.
-3. Click a different line number. **Diff, callout, and caption** opens. Type a short note, and press **Play** again.
+3. Click a different line number. **Diff, callout, and caption** opens. Type a short note. If the preview is paused, press **Play**.
 4. Click the preset **Diff a bug fix**. The second step paints as a diff: `len(items)` becomes `len(items) - 1`.
 
 Those three presets match `examples/theme.json`, `examples/callout.json`, and `examples/diff.json`.
@@ -86,22 +86,23 @@ Those three presets match `examples/theme.json`, `examples/callout.json`, and `e
 
 ## 4:00 — Export
 
-1. Leave **MP4** selected.
+1. Leave **Export and share** closed. The default format is **MP4**.
 2. Press **Export**.
 3. Open the downloaded `drawcula-studio.mp4`.
 
-If you need a README clip, choose **GIF** and export again. GIF stays silent.
+If you need a README clip, open **Export and share**, choose **GIF**, and export again. GIF stays silent.
 
-On a browser that cannot export MP4, Studio shows: this browser cannot export MP4, and GIF export plus PNG snapshot still work. Switch to GIF, or continue in Chrome or Firefox.
+On a browser that cannot export MP4, Studio shows: this browser cannot export MP4, and GIF export plus PNG snapshot still work. Open **Export and share**, switch to GIF, or continue in Chrome or Firefox.
 
 ## 4:30 — Share and embed
 
-1. Open **Export and share**, then press **Copy share link**.
-2. Open that link in a new tab. The same steps, theme, and options come back.
-3. Press **Embed**. Copy the iframe snippet if the host only allows frames. Copy the web component snippet for a docs page.
+1. After the export, the share panel appears under **Export and share**. Scroll if the panel is cut off. Copy the caption, or open a compose page. You post it yourself.
+2. Open **Export and share**, then press **Copy share link**.
+3. Open that link in a new tab. The same steps, theme, and options come back.
+4. Press **Embed**. Copy the iframe snippet if the host only allows frames. Copy the web component snippet for a docs page.
 
 Older share links still open. A link that names Vampire, Crypt, or Parchment still loads those themes.
 
 ## If the clock is short
 
-Play the default Rust to <span style="color:#ff6b7d">Blood</span> project, export the MP4, and copy the share link. That is the whole product in under two minutes.
+Play the default Rust to <span style="color:#ff6b7d">Blood</span> project, export the MP4, and open **Export and share** to copy the share link. That is the whole product in under two minutes.
