@@ -548,15 +548,16 @@ canvas {
   width: min(100%, 72vh);
 }
 
-.footer-links, .credit {
+.footer-links, .footer-credit, .credit {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
 }
 
 .footer-links { gap: 16px; flex-wrap: wrap; justify-content: flex-end; }
 
-.credit svg { display: block; }
+.footer-credit, .credit { gap: 8px; }
+
+.credit svg { display: block; flex: 0 0 auto; }
 
 .transport {
   display: grid;
@@ -633,4 +634,6 @@ footer a { color: var(--fang); }
   .stage.portrait canvas { width: 100%; height: auto; }
   .step-fields, .step .callout-row, .theme-picker { grid-template-columns: 1fr; }
   .share-row button { flex: 1 1 140px; }
+  footer { align-items: center; text-align: center; }
+  .footer-links { justify-content: center; width: 100%; }
 }
