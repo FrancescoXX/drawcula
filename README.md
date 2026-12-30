@@ -21,17 +21,21 @@ That is the whole loop. Space plays or pauses. `?` lists the shortcuts.
 
 ## Studio
 
-Studio is the first screen of the live demo. Paste code, or paste a git diff. Click a preset to load a short example.
+Studio is the first screen of the live demo. Paste code, pick a language and a theme, then press Play and Export. Click a preset to load a short example.
+
+![Studio opens on paste, language, theme, presets, Play, and Export](docs/studio.png)
+
+Diff, callouts, captions, look, timing, the creator kit, audio, and extra export actions are in labeled sections under the paste box. Open a section when you need it.
 
 Themes: Vampire, Nosferatu, Midnight, Crypt, Candlelight, Parchment, Monokai, GitHub dark, and GitHub light.
 
 Languages: Blood, Rust, JavaScript, TypeScript, Python, Go, C, C++, Java, Kotlin, Swift, Zig, C#, PHP, Ruby, SQL, Bash, HTML, CSS, JSON, YAML, TOML, Markdown, and Dockerfile. Studio guesses the language from the paste. You can override it.
 
-Diff: turn on **Show as diff** for a later step, or paste a unified diff. Studio builds the before and after steps.
+Diff: open **Diff, callout, and caption**, then turn on **Show as diff** for a later step, or paste a unified diff. Studio builds the before and after steps.
 
 Callouts: click a line number, then type a short note. That line stays lit.
 
-Captions: type a caption on the step. It sits above the code card.
+Captions: open **Diff, callout, and caption** and type a caption on the step. It sits above the code card.
 
 Creator kit: turn on a title card, an outro card, or the author handle. Speed runs from 0.5x to 2x. Fit length aims the video at 15, 30, or 60 seconds. These stay off until you turn them on, and they travel with the share link.
 

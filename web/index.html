@@ -20,8 +20,43 @@
   <link rel="icon" href="favicon.png" type="image/png" sizes="64x64">
   <link rel="preload" href="fonts/GrenzeGotisch.woff2" as="font" type="font/woff2" crossorigin>
   <style>
-@font-face{font-family:"Grenze Gotisch";src:url("fonts/GrenzeGotisch.woff2") format("woff2");font-weight:100 900;font-display:swap;}@font-face{font-family:"Source Sans 3";src:url("fonts/SourceSans3.woff2") format("woff2");font-weight:200 900;font-display:swap;}@font-face{font-family:"JetBrains Mono";src:url("fonts/JetBrainsMono-Regular.woff2") format("woff2");font-weight:400;font-display:swap;}:root{color-scheme:dark;--bg:#100c0e;--panel:#181214;--line:#3d2c32;--cream:#f3ebe6;--muted:#cbb6ba;--blood:#9e1830;--blood-ink:#ff6b7d;--fang:#f0d2b0;--focus:#ff6b7d;--space-1:4px;--space-2:8px;--space-3:16px;--space-4:24px;--space-5:32px;--radius:4px;}*{box-sizing:border-box;}[hidden]{display:none !important;}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--cream);font-family:"Source Sans 3","Segoe UI",sans-serif;font-size:16px;line-height:1.45;}.shell{width:min(1280px,calc(100% - 32px));margin:0 auto;padding:var(--space-4) 0 var(--space-5);}header{display:flex;justify-content:space-between;gap:var(--space-3);align-items:center;margin-bottom:var(--space-3);}.brand,.header-actions,.tabs,.github,.editor-head,.gallery,footer{display:flex;align-items:center;}.brand{gap:12px;}.header-actions{gap:var(--space-2);flex-wrap:wrap;justify-content:flex-end;}.tabs{gap:var(--space-1);}.mark{width:32px;height:32px;display:block;}h1,.wordmark{font-family:"Grenze Gotisch","Times New Roman",serif;font-weight:700;}h1{margin:0;font-size:40px;letter-spacing:0;line-height:1.05;}h2{margin:0;font-size:15px;font-weight:650;}.wordmark{margin:0;font-size:28px;line-height:1;}.hero{display:flex;gap:var(--space-3);align-items:center;margin:0 0 var(--space-3);}.hero-mark{width:56px;height:56px;}.tagline{margin:var(--space-1) 0 0;color:var(--cream);font-size:18px;font-weight:600;}.blood-word{color:var(--blood-ink);}.empty-hint{margin:0 0 var(--space-2);color:var(--fang);font-size:14px;}.share-row{display:flex;flex-wrap:wrap;gap:var(--space-2);margin:0 0 var(--space-2);}.share-row button{flex:1 1 auto;}.embed-panel{display:grid;gap:var(--space-2);margin:0 0 var(--space-2);}.embed-panel textarea{width:100%;min-height:72px;resize:vertical;border:1px solid var(--line);border-radius:var(--radius);background:#0e0a0c;color:var(--cream);font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;padding:8px;}#status.error,#example-status.error{color:#ffb3be;}.presets{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-bottom:var(--space-3);min-height:36px;}.brand p,.hint,#status,#example-status,footer,#source-file{color:var(--muted);}.brand p{margin:2px 0 0;font-size:13px;}.hint{margin:var(--space-2) 0;font-size:13px;line-height:1.4;}button,select,input[type="number"],input[type="text"],.github,.demo{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--cream);border-radius:var(--radius);padding:6px 10px;font:inherit;cursor:pointer;transition:background 140ms ease,border-color 140ms ease,color 140ms ease;}button.primary,#export,#example-export{background:var(--blood);border-color:var(--blood);color:#fff6f2;font-weight:650;}button.ghost,.step-tools button,.presets button{background:transparent;border-color:transparent;color:var(--muted);}button.ghost:hover,.step-tools button:hover,.presets button:hover{color:var(--cream);background:#22181c;}.github,.demo{display:inline-flex;gap:8px;text-decoration:none;}.github{background:transparent;border-color:var(--line);color:var(--cream);}:focus-visible{outline:2px solid var(--focus);outline-offset:2px;}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px;}.shortcuts{border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--cream);padding:var(--space-4);width:min(420px,calc(100% - 32px));}.shortcuts::backdrop{background:rgba(8,6,7,0.72);}.shortcuts h2{margin:0 0 var(--space-3);font-size:20px;font-family:"Grenze Gotisch","Times New Roman",serif;}.shortcuts dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0 0 var(--space-3);}.shortcuts dt{color:var(--fang);font-variant-numeric:tabular-nums;}.shortcuts dd{margin:0;}.project-blurb{margin:0 0 var(--space-3);color:var(--muted);font-size:14px;}.options input:disabled,.options label.is-off{opacity:0.55;}.export-opts{display:flex;flex-wrap:wrap;gap:var(--space-3);margin-top:var(--space-2);}.export-opts label,.field{display:grid;gap:var(--space-1);font-size:12px;color:var(--muted);}.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;}.seg button{border:0;border-radius:0;background:transparent;padding:6px 10px;}.seg button[aria-pressed="true"]{background:#2a1c22;color:var(--cream);}progress{width:100%;height:6px;margin-top:var(--space-2);accent-color:var(--blood);}.step.drop{outline:2px solid var(--blood-ink);}.step .callout-row{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2);}.tabs button[aria-selected="true"],.scene-list button[aria-pressed="true"]{border-color:var(--blood-ink);color:var(--cream);}.studio-grid,.example-grid{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:var(--space-4);align-items:start;}@media (min-width:901px){.editor{max-height:calc(100vh - 120px);overflow:auto;padding-right:8px;}.preview-col{position:sticky;top:16px;}}.example-grid{grid-template-columns:minmax(0,1.4fr) minmax(280px,0.8fr);}.editor,.source{padding:0;}.editor-head{justify-content:space-between;gap:var(--space-2);}.step{border-top:1px solid var(--line);padding:var(--space-3) 0;}.step-bar,.step-tools{display:flex;gap:6px;align-items:center;}.step-bar{justify-content:space-between;margin-bottom:var(--space-2);}.step-bar strong{font-size:13px;}.step input,.step select,.step textarea,.options select,.options input[type="number"],.field input,.field select{width:100%;border-radius:var(--radius);background:#0e0a0c;color:var(--cream);border:1px solid var(--line);font:inherit;}.step input,.step select,.field input,.field select{padding:6px 8px;}.step textarea{min-height:110px;resize:vertical;padding:8px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;line-height:1.45;}.step-fields{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2);margin-bottom:var(--space-2);}.code-edit{display:grid;grid-template-columns:2.2em 1fr;gap:0;margin-bottom:var(--space-2);}.code-edit textarea{margin:0;border-top-left-radius:0;border-bottom-left-radius:0;}.line-gutter{display:flex;flex-direction:column;padding:8px 0;background:#0e0a0c;border:1px solid var(--line);border-right:0;border-radius:var(--radius) 0 0 var(--radius);max-height:220px;overflow:auto;}.line-no{border:0;background:transparent;color:var(--muted);border-radius:0;padding:0;min-height:24px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;line-height:24px;text-align:center;}.step textarea{line-height:24px;}.line-no.on,.line-no:hover{color:var(--blood-ink);}.step-tools button{padding:4px 8px;font-size:12px;}.options{display:grid;gap:var(--space-3);padding:var(--space-3) 0 0;margin:var(--space-2) 0 0;border-top:1px solid var(--line);}.options label,.options .field{display:grid;gap:var(--space-1);font-size:13px;color:var(--muted);}.options label.toggle{display:flex;align-items:center;}.options .seg{justify-self:start;}.toggle{display:flex;align-items:center;gap:var(--space-2);color:var(--cream);font-size:14px;}.toggle input{appearance:none;width:32px;height:18px;border-radius:9px;background:#3a2a30;border:0;position:relative;cursor:pointer;flex:0 0 auto;}.toggle input::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--cream);transition:transform 140ms ease;}.toggle input:checked{background:var(--blood);}.toggle input:checked::after{transform:translateX(14px);}.theme-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2);}.theme-thumb{display:grid;gap:4px;padding:0;border:1px solid var(--line);background:transparent;text-align:left;}.theme-thumb[aria-pressed="true"]{border-color:var(--blood-ink);}.thumb-stage{display:block;height:44px;padding:8px;}.thumb-card{display:block;height:100%;border-radius:3px;padding:4px 6px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;}.theme-thumb span.name{padding:0 6px 6px;font-size:11px;color:var(--muted);}.stage{position:relative;background:#0a0809;border:1px solid var(--line);border-radius:6px;overflow:hidden;padding:var(--space-3);}.stage-status{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:var(--space-3);background:#0a0809;color:var(--cream);text-align:center;}.stage-status[hidden]{display:none !important;}.stage canvas{border-radius:2px;}.stage.portrait{display:flex;justify-content:center;}canvas{display:block;width:100%;height:auto;background:#0c060a;}.stage.portrait canvas{width:auto;height:min(72vh,760px);}.stage.square{display:flex;justify-content:center;}.stage.square canvas{width:min(100%,72vh);}.footer-links,.credit{display:inline-flex;align-items:center;gap:8px;}.footer-links{gap:16px;flex-wrap:wrap;justify-content:flex-end;}.credit svg{display:block;}.transport{display:grid;grid-template-columns:auto 1fr auto auto;gap:12px;align-items:center;margin-top:var(--space-3);}.preview-col .transport{grid-template-columns:auto auto 1fr auto auto;}#scrub,#example-scrub{width:100%;accent-color:var(--blood);}#clock,#example-clock{color:var(--fang);font-variant-numeric:tabular-nums;min-width:7.5em;}#status,#example-status{min-height:1.4em;font-size:14px;}.gallery{justify-content:space-between;gap:18px;align-items:start;margin-bottom:14px;}.gallery h2{margin-bottom:8px;color:var(--muted);font-weight:600;}.scene-list{display:flex;flex-wrap:wrap;gap:8px;}.source pre{margin:10px 0 0;max-height:520px;overflow:auto;background:#0e0a0c;border-radius:var(--radius);padding:12px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;line-height:1.45;white-space:pre-wrap;}footer{justify-content:space-between;gap:12px;margin-top:var(--space-4);font-size:13px;}footer a{color:var(--fang);}@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important;scroll-behavior:auto !important;}}.kit-note{margin:0;color:var(--muted);font-size:13px;}.kit-note span{color:var(--fang);font-variant-numeric:tabular-nums;}.speed-row{display:flex;align-items:center;gap:8px;}.speed-row input{flex:1;}#speed-label{color:var(--fang);font-variant-numeric:tabular-nums;min-width:2.4em;}.share-panel{display:grid;gap:var(--space-2);margin:0 0 var(--space-2);padding:var(--space-3) 0 0;border-top:1px solid var(--line);}.share-panel h2{margin:0;}.share-panel textarea{width:100%;min-height:72px;resize:vertical;border:1px solid var(--line);border-radius:var(--radius);background:#0e0a0c;color:var(--cream);font:inherit;padding:8px;}.share-intents{display:flex;flex-wrap:wrap;gap:var(--space-2);}.share-intents a{display:inline-flex;align-items:center;justify-content:center;flex:1 1 120px;border:1px solid var(--line);background:var(--panel);color:var(--cream);border-radius:var(--radius);padding:6px 10px;text-decoration:none;}.share-intents a:hover{border-color:var(--blood-ink);}.templates{margin:0 0 var(--space-3);}.templates h2{margin:0 0 8px;color:var(--muted);font-weight:600;}
+@font-face{font-family:"Grenze Gotisch";src:url("fonts/GrenzeGotisch.woff2") format("woff2");font-weight:100 900;font-display:swap;}@font-face{font-family:"Source Sans 3";src:url("fonts/SourceSans3.woff2") format("woff2");font-weight:200 900;font-display:swap;}@font-face{font-family:"JetBrains Mono";src:url("fonts/JetBrainsMono-Regular.woff2") format("woff2");font-weight:400;font-display:swap;}:root{color-scheme:dark;--bg:#100c0e;--panel:#181214;--line:#3d2c32;--cream:#f3ebe6;--muted:#cbb6ba;--blood:#9e1830;--blood-ink:#ff6b7d;--fang:#f0d2b0;--focus:#ff6b7d;--space-1:4px;--space-2:8px;--space-3:16px;--space-4:24px;--space-5:32px;--radius:4px;}*{box-sizing:border-box;}[hidden]{display:none !important;}html,body{margin:0;min-height:100%;background:var(--bg);color:var(--cream);font-family:"Source Sans 3","Segoe UI",sans-serif;font-size:16px;line-height:1.45;}.shell{width:min(1280px,calc(100% - 32px));margin:0 auto;padding:var(--space-4) 0 var(--space-5);}header{display:flex;justify-content:space-between;gap:var(--space-3);align-items:center;margin-bottom:var(--space-3);}.brand,.header-actions,.tabs,.github,.editor-head,.gallery,footer{display:flex;align-items:center;}.brand{gap:12px;}.header-actions{gap:var(--space-2);flex-wrap:wrap;justify-content:flex-end;}.tabs{gap:var(--space-1);}.mark{width:32px;height:32px;display:block;}h1,.wordmark{font-family:"Grenze Gotisch","Times New Roman",serif;font-weight:700;}h1{margin:0;font-size:40px;letter-spacing:0;line-height:1.05;}h2{margin:0;font-size:15px;font-weight:650;}.wordmark{margin:0;font-size:28px;line-height:1;}.hero{display:flex;gap:var(--space-3);align-items:center;margin:0 0 var(--space-3);}.hero-mark{width:56px;height:56px;}.tagline{margin:var(--space-1) 0 0;color:var(--cream);font-size:18px;font-weight:600;}.blood-word{color:var(--blood-ink);}.empty-hint{margin:0 0 var(--space-2);color:var(--fang);font-size:14px;}.share-row{display:flex;flex-wrap:wrap;gap:var(--space-2);margin:0 0 var(--space-2);}.share-row button{flex:1 1 auto;}.embed-panel{display:grid;gap:var(--space-2);margin:0 0 var(--space-2);}.embed-panel textarea{width:100%;min-height:72px;resize:vertical;border:1px solid var(--line);border-radius:var(--radius);background:#0e0a0c;color:var(--cream);font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;padding:8px;}#status.error,#example-status.error{color:#ffb3be;}.presets{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-bottom:var(--space-3);min-height:36px;}.brand p,.hint,#status,#example-status,footer,#source-file{color:var(--muted);}.brand p{margin:2px 0 0;font-size:13px;}.hint{margin:var(--space-2) 0;font-size:13px;line-height:1.4;}button,select,input[type="number"],input[type="text"],.github,.demo{appearance:none;border:1px solid var(--line);background:var(--panel);color:var(--cream);border-radius:var(--radius);padding:6px 10px;font:inherit;cursor:pointer;transition:background 140ms ease,border-color 140ms ease,color 140ms ease;}button.primary,#export,#example-export{background:var(--blood);border-color:var(--blood);color:#fff6f2;font-weight:650;}button.ghost,.step-tools button,.presets button{background:transparent;border-color:transparent;color:var(--muted);}button.ghost:hover,.step-tools button:hover,.presets button:hover{color:var(--cream);background:#22181c;}.github,.demo{display:inline-flex;gap:8px;text-decoration:none;}.github{background:transparent;border-color:var(--line);color:var(--cream);}:focus-visible{outline:2px solid var(--focus);outline-offset:2px;}button:focus-visible,a:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--focus);outline-offset:2px;}.shortcuts{border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--cream);padding:var(--space-4);width:min(420px,calc(100% - 32px));}.shortcuts::backdrop{background:rgba(8,6,7,0.72);}.shortcuts h2{margin:0 0 var(--space-3);font-size:20px;font-family:"Grenze Gotisch","Times New Roman",serif;}.shortcuts dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;margin:0 0 var(--space-3);}.shortcuts dt{color:var(--fang);font-variant-numeric:tabular-nums;}.shortcuts dd{margin:0;}.project-blurb{margin:0 0 var(--space-3);color:var(--muted);font-size:14px;}.options input:disabled,.options label.is-off{opacity:0.55;}.export-opts{display:flex;flex-wrap:wrap;gap:var(--space-3);margin-top:var(--space-2);}.export-opts label,.field{display:grid;gap:var(--space-1);font-size:12px;color:var(--muted);}.seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;}.seg button{border:0;border-radius:0;background:transparent;padding:6px 10px;}.seg button[aria-pressed="true"]{background:#2a1c22;color:var(--cream);}progress{width:100%;height:6px;margin-top:var(--space-2);accent-color:var(--blood);}.step.drop{outline:2px solid var(--blood-ink);}.step .callout-row{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2);}.tabs button[aria-selected="true"],.scene-list button[aria-pressed="true"]{border-color:var(--blood-ink);color:var(--cream);}.studio-grid,.example-grid{display:grid;grid-template-columns:minmax(280px,360px) 1fr;gap:var(--space-4);align-items:start;}@media (min-width:901px){.editor{max-height:calc(100vh - 120px);overflow:auto;padding-right:8px;}.preview-col{position:sticky;top:16px;}}.example-grid{grid-template-columns:minmax(0,1.4fr) minmax(280px,0.8fr);}.editor,.source{padding:0;}.editor-head{justify-content:space-between;gap:var(--space-2);}.step{border-top:1px solid var(--line);padding:var(--space-3) 0;}.step-bar,.step-tools{display:flex;gap:6px;align-items:center;}.step-bar{justify-content:space-between;margin-bottom:var(--space-2);}.step-bar strong{font-size:13px;}.step input,.step select,.step textarea,.options select,.options input[type="number"],.field input,.field select{width:100%;border-radius:var(--radius);background:#0e0a0c;color:var(--cream);border:1px solid var(--line);font:inherit;}.step input,.step select,.field input,.field select{padding:6px 8px;}.step textarea{min-height:110px;resize:vertical;padding:8px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;line-height:1.45;}.step-fields{display:grid;grid-template-columns:1fr 1fr;gap:var(--space-2);margin-bottom:var(--space-2);}.code-edit{display:grid;grid-template-columns:2.2em 1fr;gap:0;margin-bottom:var(--space-2);}.code-edit textarea{margin:0;border-top-left-radius:0;border-bottom-left-radius:0;}.line-gutter{display:flex;flex-direction:column;padding:8px 0;background:#0e0a0c;border:1px solid var(--line);border-right:0;border-radius:var(--radius) 0 0 var(--radius);max-height:220px;overflow:auto;}.line-no{border:0;background:transparent;color:var(--muted);border-radius:0;padding:0;min-height:24px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;line-height:24px;text-align:center;}.step textarea{line-height:24px;}.line-no.on,.line-no:hover{color:var(--blood-ink);}.step-tools button{padding:4px 8px;font-size:12px;}.options{display:grid;gap:var(--space-3);padding:var(--space-3) 0 0;margin:var(--space-2) 0 0;border-top:1px solid var(--line);}.options label,.options .field{display:grid;gap:var(--space-1);font-size:13px;color:var(--muted);}.options label.toggle{display:flex;align-items:center;}.options .seg{justify-self:start;}.toggle{display:flex;align-items:center;gap:var(--space-2);color:var(--cream);font-size:14px;}.toggle input{appearance:none;width:32px;height:18px;border-radius:9px;background:#3a2a30;border:0;position:relative;cursor:pointer;flex:0 0 auto;}.toggle input::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--cream);transition:transform 140ms ease;}.toggle input:checked{background:var(--blood);}.toggle input:checked::after{transform:translateX(14px);}.theme-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2);}.theme-thumb{display:grid;gap:4px;padding:0;border:1px solid var(--line);background:transparent;text-align:left;}.theme-thumb[aria-pressed="true"]{border-color:var(--blood-ink);}.thumb-stage{display:block;height:44px;padding:8px;}.thumb-card{display:block;height:100%;border-radius:3px;padding:4px 6px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;}.theme-thumb span.name{padding:0 6px 6px;font-size:11px;color:var(--muted);}.stage{position:relative;background:#0a0809;border:1px solid var(--line);border-radius:6px;overflow:hidden;padding:var(--space-3);}.stage-status{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:var(--space-3);background:#0a0809;color:var(--cream);text-align:center;}.stage-status[hidden]{display:none !important;}.stage canvas{border-radius:2px;}.stage.portrait{display:flex;justify-content:center;}canvas{display:block;width:100%;height:auto;background:#0c060a;}.stage.portrait canvas{width:auto;height:min(72vh,760px);}.stage.square{display:flex;justify-content:center;}.stage.square canvas{width:min(100%,72vh);}.footer-links,.credit{display:inline-flex;align-items:center;gap:8px;}.footer-links{gap:16px;flex-wrap:wrap;justify-content:flex-end;}.credit svg{display:block;}.transport{display:grid;grid-template-columns:auto 1fr auto auto;gap:12px;align-items:center;margin-top:var(--space-3);}.preview-col .transport{grid-template-columns:auto auto 1fr auto auto;}#scrub,#example-scrub{width:100%;accent-color:var(--blood);}#clock,#example-clock{color:var(--fang);font-variant-numeric:tabular-nums;min-width:7.5em;}#status,#example-status{min-height:1.4em;font-size:14px;}.gallery{justify-content:space-between;gap:18px;align-items:start;margin-bottom:14px;}.gallery h2{margin-bottom:8px;color:var(--muted);font-weight:600;}.scene-list{display:flex;flex-wrap:wrap;gap:8px;}.source pre{margin:10px 0 0;max-height:520px;overflow:auto;background:#0e0a0c;border-radius:var(--radius);padding:12px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12px;line-height:1.45;white-space:pre-wrap;}footer{justify-content:space-between;gap:12px;margin-top:var(--space-4);font-size:13px;}footer a{color:var(--fang);}@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none !important;transition:none !important;scroll-behavior:auto !important;}}.kit-note{margin:0;color:var(--muted);font-size:13px;}.kit-note span{color:var(--fang);font-variant-numeric:tabular-nums;}.speed-row{display:flex;align-items:center;gap:8px;}.speed-row input{flex:1;}#speed-label{color:var(--fang);font-variant-numeric:tabular-nums;min-width:2.4em;}.share-panel{display:grid;gap:var(--space-2);margin:0 0 var(--space-2);padding:var(--space-3) 0 0;border-top:1px solid var(--line);}.share-panel h2{margin:0;}.share-panel textarea{width:100%;min-height:72px;resize:vertical;border:1px solid var(--line);border-radius:var(--radius);background:#0e0a0c;color:var(--cream);font:inherit;padding:8px;}.share-intents{display:flex;flex-wrap:wrap;gap:var(--space-2);}.share-intents a{display:inline-flex;align-items:center;justify-content:center;flex:1 1 120px;border:1px solid var(--line);background:var(--panel);color:var(--cream);border-radius:var(--radius);padding:6px 10px;text-decoration:none;}.share-intents a:hover{border-color:var(--blood-ink);}.templates{margin:0 0 var(--space-3);}.templates h2{margin:0 0 8px;color:var(--muted);font-weight:600;}details.fold{border-top:1px solid var(--line);padding:8px 0 4px;}details.fold>summary{cursor:pointer;color:var(--cream);font-weight:650;padding:6px 0;list-style-position:outside;}details.fold[open]>summary{margin-bottom:8px;}.fold-body{display:grid;gap:var(--space-3);padding:0 0 8px;}.step-more{margin-top:8px;}.preset-label{margin:0 0 8px;color:var(--muted);font-size:13px;}
 @media (max-width:900px){header,.hero,.example-grid,.gallery,footer{display:flex;flex-direction:column;align-items:stretch;}.studio-grid{display:flex;flex-direction:column;}.preview-col{order:-1;}.presets{min-height:173px;}.header-actions{justify-content:flex-start;}h1{font-size:32px;}.transport{grid-template-columns:auto 1fr;}.preview-col .transport{grid-template-columns:auto auto minmax(0,1fr) auto;}.preview-col .transport #scrub{grid-column:1 / -1;}#clock,#example-clock{min-width:0;}.stage.portrait canvas{width:100%;height:auto;}.step-fields,.step .callout-row,.theme-picker{grid-template-columns:1fr;}.share-row button{flex:1 1 140px;}}
+  </style>
+  <style>
+.theme-field{margin:0 0 var(--space-3);}
+.theme-field .theme-picker{margin-top:var(--space-1);}
+.thumb-stage{height:36px;}
+details.fold>summary{font-size:14px;}
+@media (max-width:900px){
+  .shell{padding-top:12px;}
+  header{flex-direction:row;flex-wrap:wrap;margin-bottom:8px;gap:8px;}
+  .header-actions{width:100%;justify-content:flex-start;}
+  .github{display:none;}
+  .hero{margin-bottom:8px;gap:8px;}
+  .hero-mark{display:none;}
+  h1{font-size:26px;}
+  .tagline{font-size:15px;margin-top:2px;}
+  .studio-grid{display:flex;flex-direction:column;}
+  .preview-col{order:0;}
+  .editor{display:flex;flex-direction:column;}
+  .editor-head,.hint,.empty-hint{order:0;}
+  .theme-field{order:1;margin:4px 0 8px;}
+  #steps{order:2;}
+  .options{order:3;}
+  #studio-view{padding-bottom:132px;}
+  .presets{flex-wrap:nowrap;overflow-x:auto;min-height:0;padding-bottom:4px;-webkit-overflow-scrolling:touch;}
+  .presets button{flex:0 0 auto;}
+  .theme-picker{display:flex;overflow-x:auto;gap:8px;padding-bottom:4px;}
+  .theme-thumb{flex:0 0 92px;}
+  .thumb-stage{height:28px;padding:5px;}
+  .theme-thumb span.name{font-size:10px;padding:0 4px 4px;}
+  .step{padding:12px 0;}
+  .step textarea{min-height:72px;}
+  .code-edit textarea,.line-gutter{max-height:120px;}
+  .stage{padding:8px;}
+  #studio-view .preview-col .transport{position:fixed;left:0;right:0;bottom:0;z-index:4;margin:0;padding:8px 16px calc(8px + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line);}
+}
   </style>
 </head>
 <body>
@@ -48,6 +83,7 @@
       </div>
     </header>
 
+    <main>
     <section class="hero">
       <img class="hero-mark" src="favicon.svg" alt="Drawcula vampire logo" width="56" height="56">
       <div>
@@ -57,23 +93,27 @@
     </section>
 
     <section id="studio-view">
-      <div class="presets" id="presets" aria-label="Studio presets"></div>
+      <p class="preset-label" id="preset-label">Presets</p>
+      <div class="presets" id="presets" aria-labelledby="preset-label"></div>
       <div class="studio-grid">
         <aside class="editor">
           <div class="editor-head">
             <h2>Steps</h2>
             <button id="add-step" type="button">Add step</button>
           </div>
-          <p class="hint">Paste code, or paste a git diff. Click a line number to add a callout.</p>
+          <p class="hint">Paste code in the box. Press Play, then Export.</p>
           <p id="empty-hint" class="empty-hint" hidden>Paste code to make a video.</p>
+          <div class="field theme-field">
+            <span id="theme-label">Theme</span>
+            <div class="theme-picker" id="theme-picker" role="radiogroup" aria-labelledby="theme-label"></div>
+            <input id="theme" type="hidden" value="vampire">
+          </div>
           <div id="steps"></div>
 
           <div class="options">
-            <div class="field">
-              <span id="theme-label">Theme</span>
-              <div class="theme-picker" id="theme-picker" role="radiogroup" aria-labelledby="theme-label"></div>
-              <input id="theme" type="hidden" value="vampire">
-            </div>
+            <details class="fold" id="look-fold">
+              <summary>Look</summary>
+              <div class="fold-body">
             <div class="field">
               <span id="bg-label">Background</span>
               <div class="seg" id="bg-seg" role="radiogroup" aria-labelledby="bg-label">
@@ -83,7 +123,7 @@
               </div>
             </div>
             <div class="field">
-              <span id="chrome-label">Window</span>
+              <span id="chrome-label">Window chrome</span>
               <div class="seg" id="chrome-seg" role="radiogroup" aria-labelledby="chrome-label">
                 <button type="button" data-chrome="0" aria-pressed="true">macOS dots</button>
                 <button type="button" data-chrome="1" aria-pressed="false">Minimal</button>
@@ -106,6 +146,38 @@
             <label>Corner radius
               <input id="radius" type="range" min="0" max="28" step="1" value="18" title="Corner radius of the code card">
             </label>
+            <label>Font size
+              <input id="font-pct" type="range" min="70" max="160" step="5" value="100" title="Code size inside the window">
+            </label>
+            <label class="toggle">
+              <input id="line-numbers" type="checkbox" checked title="Show line numbers in the code window">
+              Line numbers
+            </label>
+            <label class="toggle">
+              <input id="detect-lang" type="checkbox" checked title="Guess the language from the pasted code">
+              Detect language when pasting
+            </label>
+            <label class="toggle">
+              <input id="fx-glow" type="checkbox" checked title="Soft glow on highlighted tokens">
+              Glow on highlighted tokens
+            </label>
+            <label class="toggle">
+              <input id="fx-drip" type="checkbox" checked title="Blood drip while one snippet morphs into the next">
+              <span class="blood-word">Blood</span>-drip transition
+            </label>
+            <label class="toggle">
+              <input id="fx-embers" type="checkbox" checked title="Slow embers behind the code window">
+              Ember background
+            </label>
+            <label class="toggle">
+              <input id="watermark" type="checkbox" checked title="Small credit in the corner of the video">
+              Made with Drawcula watermark
+            </label>
+              </div>
+            </details>
+            <details class="fold" id="timing-fold">
+              <summary>Timing</summary>
+              <div class="fold-body" id="timing-body">
             <label>Seconds per step
               <input id="step-sec" type="number" min="1.5" max="12" step="0.5" value="4.5" title="How long each snippet stays on screen">
             </label>
@@ -124,6 +196,15 @@
                 <button type="button" data-fit="60" title="Fit the video to about 60 seconds">60s</button>
               </div>
             </div>
+            <label class="toggle">
+              <input id="type-first" type="checkbox" checked title="Type the first snippet instead of showing it at once">
+              Type the first snippet
+            </label>
+              </div>
+            </details>
+            <details class="fold" id="kit-fold">
+              <summary>Creator kit</summary>
+              <div class="fold-body" id="kit-body">
             <label class="toggle">
               <input id="intro-on" type="checkbox" title="Show a title card before the code">
               Title card
@@ -156,37 +237,11 @@
             <label>Repo URL
               <input id="card-repo" type="text" maxlength="80" placeholder="github.com/FrancescoXX/drawcula" title="Link shown on the outro card">
             </label>
-            <label>Font size
-              <input id="font-pct" type="range" min="70" max="160" step="5" value="100" title="Code size inside the window">
-            </label>
-            <label class="toggle">
-              <input id="line-numbers" type="checkbox" checked title="Show line numbers in the code window">
-              Line numbers
-            </label>
-            <label class="toggle">
-              <input id="detect-lang" type="checkbox" checked title="Guess the language from the pasted code">
-              Detect language when pasting
-            </label>
-            <label class="toggle">
-              <input id="type-first" type="checkbox" checked title="Type the first snippet instead of showing it at once">
-              Type the first snippet
-            </label>
-            <label class="toggle">
-              <input id="fx-glow" type="checkbox" checked title="Soft glow on highlighted tokens">
-              Glow on highlighted tokens
-            </label>
-            <label class="toggle">
-              <input id="fx-drip" type="checkbox" checked title="Blood drip while one snippet morphs into the next">
-              <span class="blood-word">Blood</span>-drip transition
-            </label>
-            <label class="toggle">
-              <input id="fx-embers" type="checkbox" checked title="Slow embers behind the code window">
-              Ember background
-            </label>
-            <label class="toggle">
-              <input id="watermark" type="checkbox" checked title="Small credit in the corner of the video">
-              Made with Drawcula watermark
-            </label>
+              </div>
+            </details>
+            <details class="fold" id="audio-fold">
+              <summary>Audio</summary>
+              <div class="fold-body">
             <label class="toggle">
               <input id="key-sounds" type="checkbox" checked title="Soft clicks while the first snippet types">
               Keystroke sounds
@@ -208,6 +263,8 @@
             <label>Music volume
               <input id="music-volume" type="range" min="0" max="100" step="1" value="22" title="How loud the ambient bed is">
             </label>
+              </div>
+            </details>
           </div>
         </aside>
 
@@ -223,6 +280,9 @@
             <span id="clock">0:00 / 0:00</span>
             <button id="export" class="primary" type="button" title="Export the selected format. Ctrl+Enter or Cmd+Enter." disabled>Export</button>
           </div>
+          <details class="fold" id="export-more">
+            <summary>Export and share</summary>
+            <div class="fold-body">
           <div class="export-opts">
             <div class="field">
               <span id="format-label">Format</span>
@@ -257,9 +317,9 @@
             </label>
           </div>
           <div class="share-row">
-            <button type="button" data-social="wide" title="1080p MP4, 16:9, for X and LinkedIn">X / LinkedIn</button>
-            <button type="button" data-social="tall" title="1080p MP4, 9:16, for Shorts, Reels, and TikTok">Shorts / Reels</button>
-            <button type="button" data-social="square" title="1080p MP4, square">Square</button>
+            <button type="button" data-social="wide" title="1080p MP4, 16:9, for X and LinkedIn">Export for X / LinkedIn</button>
+            <button type="button" data-social="tall" title="1080p MP4, 9:16, for Shorts, Reels, and TikTok">Export for Shorts / Reels</button>
+            <button type="button" data-social="square" title="1080p MP4, square">Export square</button>
           </div>
           <div class="share-row">
             <button id="png" class="ghost" type="button" title="Save the current frame as a PNG">PNG snapshot</button>
@@ -272,6 +332,8 @@
             <button id="import-json" class="ghost" type="button" title="Import a Drawcula JSON project">Import JSON</button>
             <input id="import-file" type="file" accept="application/json,.json" hidden>
           </div>
+            </div>
+          </details>
           <div id="share-panel" class="share-panel" hidden>
             <h2>Share this export</h2>
             <p class="hint">These buttons open a compose page. You post it yourself.</p>
@@ -313,13 +375,13 @@
     <section id="examples-view" hidden>
       <div class="templates">
         <h2>Templates</h2>
-        <p class="project-blurb">One click loads a creator format into Studio. Each template uses the current Studio features.</p>
+        <p class="project-blurb">Ready videos for common posts. One click opens the template in Studio.</p>
         <div id="templates" class="scene-list"></div>
       </div>
       <div class="gallery">
         <div>
           <h2>Projects</h2>
-          <p class="project-blurb">One click loads a ready animation into Studio. The same JSON files work with the CLI and the embed player.</p>
+          <p class="project-blurb">Short examples of one Studio feature. Templates above are the ready posts.</p>
           <div id="projects" class="scene-list"></div>
         </div>
         <div>
@@ -370,6 +432,7 @@
         </aside>
       </div>
     </section>
+    </main>
 
     <footer>
       <span>Drawcula · vampire logo by Twemoji</span>

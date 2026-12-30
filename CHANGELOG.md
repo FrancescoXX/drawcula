@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.14.0
+
+- Studio opens on paste, language, theme, presets, Play, and Export.
+- Diff, callouts, captions, look, timing, creator kit, audio, and extra export actions sit in labeled sections that stay closed until you open them.
+- Every earlier control is still there, and the keyboard can reach each section.
+- Share links keep the same animation. The share panel still appears after an export.
+
 ## 0.13.0
 
 - After an export, Studio shows a share panel. X, LinkedIn, Bluesky, and Reddit open a compose page with a short caption and the share link. You post it yourself.
