@@ -73,3 +73,37 @@ jobs:
           ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of csv=p=0 /tmp/drawcula-sample.png | grep -q '^png,1280,720$'
           node cli/drawcula.js examples/paste.json -o /tmp/drawcula-paste.png --audio off
           ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of csv=p=0 /tmp/drawcula-paste.png | grep -q '^png,1280,720$'
+
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install lld
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lld clang
+
+      - name: Install Blood 0.0.26
+        run: |
+          curl -fsSLO https://raw.githubusercontent.com/anomalyco/blood/HEAD/tools/install/install.sh
+          sh install.sh --version 0.0.26
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.blood/bin:$PATH"
+          blood --version
+
+      - name: WASM build
+        run: blood build --target wasm32-unknown-unknown --emit cdylib -o web/drawcula.wasm
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install Playwright
+        run: |
+          npm ci
+          npx playwright-core install --with-deps chromium firefox
+
+      - name: Studio smoke in Chromium and Firefox
+        run: node tests/smoke.mjs

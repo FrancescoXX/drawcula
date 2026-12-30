@@ -274,9 +274,18 @@
   }
 
   function ensureContext() {
-    if (!preview.ctx) preview.ctx = new AudioContext({ sampleRate: SAMPLE_RATE });
-    if (preview.ctx.state === "suspended") preview.ctx.resume();
-    return preview.ctx;
+    try {
+      const Ctor = root.AudioContext || root.webkitAudioContext;
+      if (!Ctor) return null;
+      if (!preview.ctx) preview.ctx = new Ctor({ sampleRate: SAMPLE_RATE });
+      if (preview.ctx.state === "suspended") {
+        const pending = preview.ctx.resume();
+        if (pending && typeof pending.catch === "function") pending.catch(() => {});
+      }
+      return preview.ctx;
+    } catch (err) {
+      return null;
+    }
   }
 
   function clickBuffer(ctx, style, kind) {
@@ -295,42 +304,49 @@
 
   function startPreview(studio, timeMs, durationMs) {
     stopPreview();
-    if (preview.muted || !wantsAudio(studio)) return;
+    if (preview.muted || !wantsAudio(studio)) return false;
     const ctx = ensureContext();
-    const a = audioFields(studio);
-    const now = ctx.currentTime + 0.02;
-    if (a.music && a.musicVolume > 0) {
-      const gain = ctx.createGain();
-      gain.gain.value = (a.musicVolume / 100) * 0.08;
-      gain.connect(ctx.destination);
-      const freqs = [110, 164.81, 220.4];
-      for (const hz of freqs) {
-        const osc = ctx.createOscillator();
-        osc.type = "sine";
-        osc.frequency.value = hz;
-        osc.connect(gain);
-        osc.start(now);
-        osc.stop(now + Math.max(0.05, (durationMs - timeMs) / 1000));
-        preview.nodes.push(osc);
+    if (!ctx) return false;
+    try {
+      const a = audioFields(studio);
+      const now = ctx.currentTime + 0.02;
+      if (a.music && a.musicVolume > 0) {
+        const gain = ctx.createGain();
+        gain.gain.value = (a.musicVolume / 100) * 0.08;
+        gain.connect(ctx.destination);
+        const freqs = [110, 164.81, 220.4];
+        for (const hz of freqs) {
+          const osc = ctx.createOscillator();
+          osc.type = "sine";
+          osc.frequency.value = hz;
+          osc.connect(gain);
+          osc.start(now);
+          osc.stop(now + Math.max(0.05, (durationMs - timeMs) / 1000));
+          preview.nodes.push(osc);
+        }
       }
-    }
-    if (a.keySounds && a.keyVolume > 0) {
-      const gain = ctx.createGain();
-      gain.gain.value = (a.keyVolume / 100) * 0.55;
-      gain.connect(ctx.destination);
-      const buffers = {
-        key: clickBuffer(ctx, a.keyStyle, "key"),
-        space: clickBuffer(ctx, a.keyStyle, "space"),
-        enter: clickBuffer(ctx, a.keyStyle, "enter"),
-      };
-      for (const ev of keyTimes(studio)) {
-        if (ev.t + 20 < timeMs) continue;
-        const src = ctx.createBufferSource();
-        src.buffer = buffers[ev.kind] || buffers.key;
-        src.connect(gain);
-        src.start(now + Math.max(0, (ev.t - timeMs) / 1000));
-        preview.nodes.push(src);
+      if (a.keySounds && a.keyVolume > 0) {
+        const gain = ctx.createGain();
+        gain.gain.value = (a.keyVolume / 100) * 0.55;
+        gain.connect(ctx.destination);
+        const buffers = {
+          key: clickBuffer(ctx, a.keyStyle, "key"),
+          space: clickBuffer(ctx, a.keyStyle, "space"),
+          enter: clickBuffer(ctx, a.keyStyle, "enter"),
+        };
+        for (const ev of keyTimes(studio)) {
+          if (ev.t + 20 < timeMs) continue;
+          const src = ctx.createBufferSource();
+          src.buffer = buffers[ev.kind] || buffers.key;
+          src.connect(gain);
+          src.start(now + Math.max(0, (ev.t - timeMs) / 1000));
+          preview.nodes.push(src);
+        }
       }
+      return true;
+    } catch (err) {
+      stopPreview();
+      return false;
     }
   }
 
