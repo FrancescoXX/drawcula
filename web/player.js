@@ -138,7 +138,11 @@ const preview = {
   failed: false,
   onScreen: true,
   frameWait: null,
+  epoch: 0,
+  waitEpoch: 0,
 };
+let stepsBuild = 0;
+let themeBuild = 0;
 
 function cloneStudio(src) {
   return {
@@ -281,7 +285,8 @@ function previewActive() {
 
 function postPreview(message) {
   if (!preview.worker || preview.failed) return;
-  preview.worker.postMessage(message);
+  if (message.type !== "visible" && message.type !== "halt") preview.epoch += 1;
+  preview.worker.postMessage(Object.assign({ epoch: preview.epoch }, message));
 }
 
 function syncPreview() {
@@ -295,6 +300,10 @@ function syncPreview() {
 
 function applyPreviewFrame(msg) {
   if (state.exporting) return;
+  if (typeof msg.epoch === "number" && msg.epoch < preview.epoch) {
+    if (msg.bitmap) msg.bitmap.close();
+    return;
+  }
   const canvas = activeCanvas();
   const ctx = activeCtx();
   if (canvas.width !== msg.width || canvas.height !== msg.height) {
@@ -319,7 +328,7 @@ function applyPreviewFrame(msg) {
   if (bar.value !== nextBar) bar.value = nextBar;
   const nextClock = `${formatTime(state.timeMs)} / ${formatTime(state.durationMs)}`;
   if (label.textContent !== nextClock) label.textContent = nextClock;
-  if (preview.frameWait) {
+  if (preview.frameWait && (typeof msg.epoch !== "number" || msg.epoch >= preview.waitEpoch)) {
     const done = preview.frameWait;
     preview.frameWait = null;
     done();
@@ -328,6 +337,7 @@ function applyPreviewFrame(msg) {
 
 function waitPreviewFrame() {
   if (!previewActive()) return Promise.resolve();
+  preview.waitEpoch = preview.epoch;
   return new Promise((resolve) => {
     preview.frameWait = resolve;
     setTimeout(resolve, 8000);
@@ -361,7 +371,12 @@ function startPreviewWorker() {
     }
     const worker = new Worker("preview-worker.js");
     preview.worker = worker;
-    const timer = setTimeout(() => reject(new Error("preview worker timed out")), 20000);
+    const timer = setTimeout(() => {
+      preview.failed = true;
+      worker.terminate();
+      if (preview.worker === worker) preview.worker = null;
+      reject(new Error("preview worker timed out"));
+    }, 20000);
     worker.onmessage = (ev) => {
       const msg = ev.data || {};
       if (msg.type === "ready") {
@@ -375,6 +390,7 @@ function startPreviewWorker() {
         return;
       }
       if (msg.type === "ended") {
+        if (typeof msg.epoch === "number" && msg.epoch < preview.epoch) return;
         state.playing = false;
         state.timeMs = msg.timeMs;
         state.durationMs = msg.durationMs;
@@ -398,7 +414,16 @@ function startPreviewWorker() {
     worker.onerror = (ev) => {
       preview.failed = true;
       clearTimeout(timer);
-      reject(new Error(ev.message || "preview worker failed"));
+      const message = ev.message || "preview worker failed";
+      if (!preview.ready) {
+        reject(new Error(message));
+        return;
+      }
+      ensureMainWasm().then(() => {
+        if (state.mode === "studio") syncStudio();
+        renderMain();
+        if (state.playing) requestAnimationFrame(tick);
+      }).catch(showBootError);
     };
   });
 }
@@ -856,13 +881,16 @@ function syncGutter(card, step) {
 }
 
 function renderSteps() {
+  stepsBuild += 1;
   stepsEl.innerHTML = "";
   state.studio.steps.forEach((step, index) => appendStepCard(step, index));
 }
 
 async function renderStepsProgressive() {
+  const token = ++stepsBuild;
   stepsEl.innerHTML = "";
   for (let index = 0; index < state.studio.steps.length; index++) {
+    if (token !== stepsBuild) return;
     appendStepCard(state.studio.steps[index], index);
     await yieldToMain();
   }
@@ -1055,6 +1083,7 @@ function appendThemeButton(root, theme) {
 function renderThemePicker() {
   const root = document.getElementById("theme-picker");
   if (!root) return;
+  themeBuild += 1;
   root.innerHTML = "";
   for (const theme of THEMES) appendThemeButton(root, theme);
 }
@@ -1071,8 +1100,10 @@ async function fillOptionsProgressive() {
   document.getElementById("theme").value = state.studio.theme;
   const root = document.getElementById("theme-picker");
   if (root) {
+    const token = ++themeBuild;
     root.innerHTML = "";
     for (const theme of THEMES) {
+      if (token !== themeBuild) break;
       appendThemeButton(root, theme);
       await yieldToMain();
     }
@@ -1328,10 +1359,10 @@ function cancelAutoplay() {
 
 function startPreviewPlayback() {
   if (state.exporting || state.playing || prefersReducedMotion()) return;
-  if (!previewIsVisible()) return;
   state.playing = true;
   state.lastTs = 0;
   playLabel();
+  if (!previewIsVisible()) return;
   startPreviewAudio();
   if (previewActive()) postPreview({ type: "play" });
   else requestAnimationFrame(tick);
@@ -2038,7 +2069,12 @@ function snapshotBlob() {
 document.getElementById("png").addEventListener("click", async () => {
   try {
     if (state.mode === "studio" && state.studio.bg === "transparent") {
+      const clickTime = state.timeMs;
+      state.playing = false;
+      playLabel();
+      if (previewActive()) postPreview({ type: "pause" });
       await ensureMainWasm();
+      state.timeMs = clickTime;
       syncStudio();
       renderMain();
     } else {
@@ -2054,7 +2090,12 @@ document.getElementById("png").addEventListener("click", async () => {
 document.getElementById("copy-image").addEventListener("click", async () => {
   try {
     if (state.mode === "studio" && state.studio.bg === "transparent") {
+      const clickTime = state.timeMs;
+      state.playing = false;
+      playLabel();
+      if (previewActive()) postPreview({ type: "pause" });
       await ensureMainWasm();
+      state.timeMs = clickTime;
       syncStudio();
       renderMain();
     } else {
@@ -2312,6 +2353,10 @@ async function boot() {
   } catch (err) {
     preview.failed = true;
     preview.ready = false;
+    if (preview.worker) {
+      preview.worker.terminate();
+      preview.worker = null;
+    }
     await ensureMainWasm();
   }
 

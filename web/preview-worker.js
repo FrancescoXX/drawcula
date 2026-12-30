@@ -18,6 +18,8 @@ let playing = false;
 let lastTs = 0;
 let timer = 0;
 let visible = true;
+let configured = false;
+let epoch = 0;
 const canvas = new OffscreenCanvas(1280, 720);
 const ctx = canvas.getContext("2d", { alpha: false });
 
@@ -116,8 +118,9 @@ function paint() {
   }
 }
 
-function postFrame() {
-  if (!visible) return;
+function postFrame(force) {
+  if (!configured) return;
+  if (!visible && !force) return;
   paint();
   const bitmap = canvas.transferToImageBitmap();
   self.postMessage({
@@ -128,6 +131,7 @@ function postFrame() {
     width,
     height,
     playing,
+    epoch,
   }, [bitmap]);
 }
 
@@ -142,14 +146,15 @@ function stopLoop() {
 
 function startPlaying() {
   playing = true;
-  postFrame();
+  if (!visible) return;
+  postFrame(true);
   lastTs = performance.now();
   timer = setTimeout(loop, 32);
 }
 
 function loop() {
   timer = 0;
-  if (!playing) return;
+  if (!playing || !visible) return;
   const now = performance.now();
   if (!lastTs) lastTs = now;
   const dt = now - lastTs;
@@ -162,7 +167,7 @@ function loop() {
   postFrame();
   if (timeMs >= durationMs) {
     playing = false;
-    self.postMessage({ type: "ended", timeMs, durationMs });
+    self.postMessage({ type: "ended", timeMs, durationMs, epoch });
     return;
   }
   timer = setTimeout(loop, 32);
@@ -194,39 +199,45 @@ async function boot() {
 self.onmessage = (ev) => {
   const msg = ev.data || {};
   try {
+    if (typeof msg.epoch === "number") epoch = msg.epoch;
     if (msg.type === "visible") {
       visible = !!msg.visible;
-      if (visible && wasm) postFrame();
+      if (visible && wasm && configured) {
+        if (playing) startPlaying();
+        else postFrame(true);
+      }
       return;
     }
     if (!wasm) return;
     if (msg.type === "studio") {
       mode = "studio";
       studio = msg.studio;
+      configured = true;
       syncStudio();
       timeMs = Math.min(msg.timeMs || 0, durationMs);
       stopLoop();
       if (msg.playing) startPlaying();
-      else postFrame();
+      else postFrame(true);
     } else if (msg.type === "scene") {
       mode = "examples";
       scene = msg.scene >>> 0;
+      configured = true;
       durationMs = wasm.drawcula_duration_ms(scene);
       timeMs = Math.min(msg.timeMs || 0, durationMs);
       stopLoop();
       if (msg.playing) startPlaying();
-      else postFrame();
+      else postFrame(true);
     } else if (msg.type === "seek") {
       timeMs = Math.min(Math.max(0, msg.timeMs || 0), durationMs);
       stopLoop();
-      postFrame();
+      postFrame(true);
     } else if (msg.type === "play") {
       if (timeMs >= durationMs) timeMs = 0;
       stopLoop();
       startPlaying();
     } else if (msg.type === "pause") {
       stopLoop();
-      postFrame();
+      postFrame(true);
     } else if (msg.type === "halt") {
       stopLoop();
     }
