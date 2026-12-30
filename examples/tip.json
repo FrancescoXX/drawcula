@@ -1,0 +1,29 @@
+{
+  "theme": "candlelight",
+  "aspect": "9:16",
+  "stepSec": 4,
+  "typeFirst": true,
+  "glow": false,
+  "drip": false,
+  "embers": false,
+  "bg": "solid",
+  "keySounds": false,
+  "music": false,
+  "intro": true,
+  "outro": false,
+  "lower": false,
+  "cardStyle": 0,
+  "cardTitle": "Tip of the day",
+  "cardSubtitle": "Name the off-by-one",
+  "steps": [
+    {
+      "lang": "python",
+      "title": "tip.py",
+      "caption": "The last index is length minus one",
+      "code": "def last(items):\n    return items[len(items) - 1]\n",
+      "callLine": 2,
+      "callToken": "- 1",
+      "callText": "Last valid index"
+    }
+  ]
+}

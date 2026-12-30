@@ -1,0 +1,32 @@
+{
+  "theme": "nosferatu",
+  "aspect": "16:9",
+  "stepSec": 3,
+  "typeFirst": false,
+  "glow": true,
+  "drip": false,
+  "embers": false,
+  "keySounds": false,
+  "music": false,
+  "steps": [
+    {
+      "lang": "python",
+      "title": "last.py",
+      "caption": "The bug: index equals length",
+      "code": "def last(items):\n    return items[len(items)]\n",
+      "callLine": 2,
+      "callToken": "len(items)",
+      "callText": "This index is past the end"
+    },
+    {
+      "lang": "python",
+      "title": "last.py",
+      "caption": "The fix: last valid index",
+      "diff": true,
+      "code": "def last(items):\n    return items[len(items) - 1]\n",
+      "callLine": 2,
+      "callToken": "- 1",
+      "callText": "Length minus one"
+    }
+  ]
+}

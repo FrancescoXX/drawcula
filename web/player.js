@@ -128,6 +128,7 @@ const state = {
   exporting: false,
   width: 1280,
   height: 720,
+  lastExport: null,
 };
 
 const SCENES = [
@@ -1484,8 +1485,9 @@ function setMode(mode, options) {
     setStatus("Ready. Press Play to watch the preview. ? lists shortcuts.");
   } else {
     setScene(state.scene);
+    renderTemplates();
     renderProjects();
-    exampleStatus.textContent = "Pick a project to open it in Studio, or pick a scene. View source shows the Blood that paints a scene.";
+    exampleStatus.textContent = "Pick a template or a project to open it in Studio, or pick a scene. View source shows the Blood that paints a scene.";
   }
 }
 
@@ -1915,6 +1917,7 @@ async function exportVideo(button) {
     progressEl().hidden = true;
     setStatus(`Exported ${name} with ${how} (${Math.round(blob.size / 1024)} KB)`);
     window.__drawculaExport = { ok: true, how, size: blob.size, name, width: state.width, height: state.height, blob };
+    showSharePanel(window.__drawculaExport);
   } catch (err) {
     const message = err && err.message ? err.message : String(err);
     const friendly = /cannot export|still work here/i.test(message);
@@ -2143,6 +2146,52 @@ document.getElementById("copy-link").addEventListener("click", async () => {
     setStatus("Clipboard is blocked. Copy the address bar to share this animation.", true);
   }
 });
+
+document.getElementById("share-caption").addEventListener("input", refreshShareIntents);
+document.getElementById("share-tag").addEventListener("change", () => {
+  document.getElementById("share-caption").value = generatedCaption();
+  refreshShareIntents();
+});
+document.getElementById("copy-caption").addEventListener("click", async () => {
+  refreshShareIntents();
+  const text = `${currentCaption()}\n${sharePageUrl()}`;
+  try {
+    await navigator.clipboard.writeText(text);
+    setStatus("Caption copied. Paste it with the share link.");
+  } catch (err) {
+    setStatus("Clipboard is blocked. Copy the caption from the box.", true);
+  }
+});
+document.getElementById("native-share").addEventListener("click", async () => {
+  refreshShareIntents();
+  const caption = currentCaption();
+  const url = sharePageUrl();
+  const exported = state.lastExport;
+  try {
+    if (exported && exported.blob && navigator.canShare) {
+      const file = new File([exported.blob], exported.name || "drawcula-studio.mp4", {
+        type: exported.blob.type || "video/mp4",
+      });
+      if (navigator.canShare({ files: [file] })) {
+        await navigator.share({ files: [file], title: "Drawcula", text: caption });
+        setStatus("Share sheet opened with the exported file.");
+        return;
+      }
+    }
+    if (navigator.share) {
+      await navigator.share({ title: "Drawcula", text: caption, url });
+      setStatus("Share sheet opened.");
+      return;
+    }
+    setStatus("This browser has no share sheet. Copy the caption or use a compose button.");
+  } catch (err) {
+    if (err && err.name === "AbortError") return;
+    setStatus("Could not open the share sheet.", true);
+  }
+});
+for (const id of ["share-x", "share-linkedin", "share-bluesky", "share-reddit"]) {
+  document.getElementById(id).addEventListener("click", refreshShareIntents);
+}
 
 function siteRoot() {
   return new URL(".", location.href).href;
@@ -2463,6 +2512,131 @@ async function loadWasm() {
   return WebAssembly.instantiate(bytes, {});
 }
 
+const TEMPLATES = [
+  { id: "before-after", file: "examples/before-after.json", page: "templates/before-after.html", label: "Before / After refactor", blurb: "A manual loop, then the same work as a diff." },
+  { id: "algorithm", file: "examples/algorithm.json", page: "templates/algorithm.html", label: "Explain an algorithm in 3 steps", blurb: "Binary search, one idea per step." },
+  { id: "changelog", file: "examples/changelog.json", page: "templates/changelog.html", label: "Release notes / changelog", blurb: "Added, fixed, and changed, one card at a time." },
+  { id: "bug-hunt", file: "examples/bug-hunt.json", page: "templates/bug-hunt.html", label: "Bug hunt", blurb: "A bad index, a callout, then the diff that fixes it." },
+  { id: "rust-to-blood", file: "examples/rust-to-blood.json", page: "templates/rust-to-blood.html", label: "Rust to Blood", blurb: "The same longer function in Rust, then in Blood." },
+  { id: "tip", file: "examples/tip.json", page: "templates/tip.html", label: "Tip of the day", blurb: "A 9:16 tip with a title card." },
+];
+
+function langLabel(id) {
+  const hit = LANGS.find((pair) => pair[0] === id);
+  return hit ? hit[1] : "Code";
+}
+
+function snippetSummary(studio) {
+  for (const step of studio.steps) {
+    if (step.caption) return step.caption;
+    if (step.callText) return step.callText;
+  }
+  const first = studio.steps[0];
+  return (first && first.title) || "a short snippet";
+}
+
+function generatedCaption() {
+  const langs = [];
+  for (const step of state.studio.steps) {
+    const label = langLabel(step.lang);
+    if (!langs.includes(label)) langs.push(label);
+  }
+  const lang = langs.length > 1 ? langs.join(" to ") : (langs[0] || "Code");
+  let text = `${lang}: ${snippetSummary(state.studio)}. Made with Drawcula.`;
+  const tag = document.getElementById("share-tag");
+  if (tag && tag.checked) text += " #buildinpublic";
+  return text;
+}
+
+function sharePageUrl() {
+  persist();
+  return location.href;
+}
+
+function currentCaption() {
+  const field = document.getElementById("share-caption");
+  const typed = field && field.value.trim();
+  return typed || generatedCaption();
+}
+
+function refreshShareIntents() {
+  const caption = currentCaption();
+  const url = sharePageUrl();
+  const text = `${caption}\n${url}`;
+  const setHref = (id, href) => {
+    const el = document.getElementById(id);
+    if (el) el.href = href;
+  };
+  setHref("share-x", `https://x.com/intent/post?text=${encodeURIComponent(caption)}&url=${encodeURIComponent(url)}`);
+  setHref("share-linkedin", `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}`);
+  setHref("share-bluesky", `https://bsky.app/intent/compose?text=${encodeURIComponent(text)}`);
+  setHref("share-reddit", `https://www.reddit.com/submit?url=${encodeURIComponent(url)}&title=${encodeURIComponent(caption)}`);
+  window.__drawculaShare = { caption, url, text };
+}
+
+function showSharePanel(exported) {
+  const panel = document.getElementById("share-panel");
+  if (!panel) return;
+  state.lastExport = exported || state.lastExport;
+  const caption = document.getElementById("share-caption");
+  if (caption) caption.value = generatedCaption();
+  const nativeBtn = document.getElementById("native-share");
+  if (nativeBtn) nativeBtn.hidden = typeof navigator.share !== "function";
+  panel.hidden = false;
+  refreshShareIntents();
+}
+
+async function loadTemplate(template) {
+  const response = await fetch(template.file);
+  if (!response.ok) throw new Error(`could not load ${template.file}`);
+  state.studio = normalizeStudio(await response.json());
+  fillOptions();
+  renderSteps();
+  studioChanged(false);
+  state.timeMs = 0;
+  if (state.wasm) syncStudio();
+  render();
+}
+
+async function applyTemplateQuery() {
+  if (location.hash.startsWith("#s=")) return;
+  const id = new URLSearchParams(location.search).get("template");
+  if (!id) return;
+  const template = TEMPLATES.find((item) => item.id === id);
+  if (!template) return;
+  try {
+    const response = await fetch(template.file);
+    if (!response.ok) throw new Error(`could not load ${template.file}`);
+    state.studio = normalizeStudio(await response.json());
+    document.title = `${template.label} — Drawcula`;
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+function renderTemplates() {
+  const root = document.getElementById("templates");
+  if (!root) return;
+  root.innerHTML = "";
+  for (const template of TEMPLATES) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.dataset.template = template.id;
+    btn.textContent = template.label;
+    btn.title = template.blurb;
+    btn.addEventListener("click", async () => {
+      try {
+        await loadTemplate(template);
+        setMode("studio");
+        setStatus(`${template.label} loaded. ${template.blurb}`);
+      } catch (err) {
+        setStatus(`Could not load ${template.label}: ${err.message}`, true);
+      }
+    });
+    root.appendChild(btn);
+  }
+}
+
 async function renderProjects() {
   const root = document.getElementById("projects");
   if (!root) return;
@@ -2540,6 +2714,7 @@ async function boot() {
     preview.failed = false;
   }
   state.studio = loadStudio();
+  await applyTemplateQuery();
   await fillOptionsProgressive();
   await yieldToMain();
   renderPresets();

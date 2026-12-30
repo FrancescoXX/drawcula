@@ -1,0 +1,40 @@
+{
+  "theme": "midnight",
+  "aspect": "16:9",
+  "stepSec": 3.5,
+  "typeFirst": true,
+  "glow": true,
+  "drip": false,
+  "embers": false,
+  "keySounds": false,
+  "music": false,
+  "steps": [
+    {
+      "lang": "python",
+      "title": "search.py",
+      "caption": "1. Start with the full sorted list",
+      "code": "def find(items, target):\n    lo = 0\n    hi = len(items) - 1\n",
+      "callLine": 2,
+      "callToken": "lo",
+      "callText": "Left edge"
+    },
+    {
+      "lang": "python",
+      "title": "search.py",
+      "caption": "2. Check the middle value",
+      "code": "def find(items, target):\n    lo = 0\n    hi = len(items) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if items[mid] == target:\n            return mid\n",
+      "callLine": 5,
+      "callToken": "mid",
+      "callText": "Middle index"
+    },
+    {
+      "lang": "python",
+      "title": "search.py",
+      "caption": "3. Drop the half that cannot hold it",
+      "code": "def find(items, target):\n    lo = 0\n    hi = len(items) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if items[mid] == target:\n            return mid\n        if items[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n",
+      "callLine": 9,
+      "callToken": "lo = mid + 1",
+      "callText": "Search the right half"
+    }
+  ]
+}

@@ -25,6 +25,14 @@ async function run(name, launcher) {
   try {
     await page.goto(BASE, { waitUntil: "domcontentloaded", timeout: 30000 });
     await waitReady(page);
+    const defaults = await page.evaluate(() => ({
+      intro: document.getElementById("intro-on").checked,
+      shareHidden: document.getElementById("share-panel").hidden,
+      tag: document.getElementById("share-tag").checked,
+    }));
+    if (defaults.intro || !defaults.shareHidden || defaults.tag) {
+      throw new Error(`${name}: defaults changed (${JSON.stringify(defaults)})`);
+    }
     await page.click("#play");
     await page.waitForTimeout(1200);
     const playing = await page.evaluate(() => ({
