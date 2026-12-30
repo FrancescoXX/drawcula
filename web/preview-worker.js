@@ -73,6 +73,16 @@ function syncStudio() {
   wasm.drawcula_studio_look(handle, studio.fontPct >>> 0, studio.lineNumbers ? 1 : 0, studio.res === "1080" ? 1 : 0);
   wasm.drawcula_studio_frame(handle, studio.watermark ? 1 : 0, studio.chrome >>> 0, studio.pad >>> 0);
   if (wasm.drawcula_studio_style) wasm.drawcula_studio_style(handle, bgId(studio.bg), studio.radius >>> 0);
+  if (wasm.drawcula_studio_kit) {
+    const speed = Number(studio.speed);
+    const pct = Number.isFinite(speed) ? Math.round(Math.min(2, Math.max(0.5, speed)) * 100) : 100;
+    wasm.drawcula_studio_kit(handle, studio.intro ? 1 : 0, studio.outro ? 1 : 0, studio.lower ? 1 : 0, studio.cardStyle >>> 0, pct);
+    const title = writeBytes(studio.cardTitle || "");
+    const subtitle = writeBytes(studio.cardSubtitle || "");
+    const author = writeBytes(studio.handle || "");
+    const repo = writeBytes(studio.repo || "");
+    wasm.drawcula_studio_credit(handle, title.ptr, title.len, subtitle.ptr, subtitle.len, author.ptr, author.len, repo.ptr, repo.len);
+  }
   for (const step of studio.steps) {
     const lang = writeBytes(step.lang);
     const title = writeBytes(step.title || "snippet");

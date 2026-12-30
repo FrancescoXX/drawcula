@@ -34,6 +34,9 @@
     const bytes = codeBytes(studio.steps[0].code);
     const total = bytes.length;
     if (!total) return [];
+    const speedRaw = Number(studio.speed);
+    const speed = Number.isFinite(speedRaw) ? Math.min(2, Math.max(0.5, speedRaw)) : 1;
+    const introMs = studio.intro === true ? 2500 : 0;
     const stepMs = Math.max(1, Math.round(Number(studio.stepSec) * 1000) || 4500);
     const windowMs = stepMs * 0.62;
     const minGap = a.keyStyle === "typewriter" ? 70 : 55;
@@ -44,7 +47,7 @@
       const ch = bytes[i - 1];
       const mark = ch === 10 || ch === 13 || ch === 32;
       if (!mark && t - last < minGap && i !== total) continue;
-      events.push({ t, kind: ch === 10 || ch === 13 ? "enter" : ch === 32 ? "space" : "key" });
+      events.push({ t: (introMs + t) / speed, kind: ch === 10 || ch === 13 ? "enter" : ch === 32 ? "space" : "key" });
       last = t;
     }
     return events;

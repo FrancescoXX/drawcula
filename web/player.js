@@ -80,6 +80,15 @@ const DEFAULT_STUDIO = {
   keyVolume: 42,
   music: false,
   musicVolume: 22,
+  intro: false,
+  outro: false,
+  lower: false,
+  cardStyle: 0,
+  speed: 1,
+  cardTitle: "",
+  cardSubtitle: "",
+  handle: "",
+  repo: "",
   steps: [
     {
       lang: "rust",
@@ -144,6 +153,16 @@ const preview = {
 let stepsBuild = 0;
 let themeBuild = 0;
 
+function clampSpeed(value) {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 1;
+  return Math.min(2, Math.max(0.5, Math.round(n * 10) / 10));
+}
+
+function kitSpeedPct(studio) {
+  return Math.round(clampSpeed(studio && studio.speed) * 100);
+}
+
 function cloneStudio(src) {
   return {
     theme: src.theme,
@@ -169,6 +188,15 @@ function cloneStudio(src) {
   keyVolume: Number.isFinite(Number(src.keyVolume)) ? Math.min(100, Math.max(0, Number(src.keyVolume))) : 42,
   music: src.music === true,
   musicVolume: Number.isFinite(Number(src.musicVolume)) ? Math.min(100, Math.max(0, Number(src.musicVolume))) : 22,
+  intro: src.intro === true,
+  outro: src.outro === true,
+  lower: src.lower === true,
+  cardStyle: src.cardStyle === 1 || src.cardStyle === 2 || src.cardStyle === "1" || src.cardStyle === "2" ? Number(src.cardStyle) : 0,
+  speed: clampSpeed(src.speed),
+  cardTitle: String(src.cardTitle || "").slice(0, 64),
+  cardSubtitle: String(src.cardSubtitle || "").slice(0, 80),
+  handle: String(src.handle || "").slice(0, 32),
+  repo: String(src.repo || "").slice(0, 80),
   steps: src.steps.map((step) => ({
       lang: step.lang,
       title: step.title,
@@ -264,6 +292,21 @@ function syncStudio() {
   e.drawcula_studio_look(state.handle, state.studio.fontPct >>> 0, state.studio.lineNumbers ? 1 : 0, state.studio.res === "1080" ? 1 : 0);
   e.drawcula_studio_frame(state.handle, state.studio.watermark ? 1 : 0, state.studio.chrome >>> 0, state.studio.pad >>> 0);
   if (e.drawcula_studio_style) e.drawcula_studio_style(state.handle, bgId(state.studio.bg), state.studio.radius >>> 0);
+  if (e.drawcula_studio_kit) {
+    e.drawcula_studio_kit(
+      state.handle,
+      state.studio.intro ? 1 : 0,
+      state.studio.outro ? 1 : 0,
+      state.studio.lower ? 1 : 0,
+      state.studio.cardStyle >>> 0,
+      kitSpeedPct(state.studio),
+    );
+    const title = writeBytes(state.studio.cardTitle || "");
+    const subtitle = writeBytes(state.studio.cardSubtitle || "");
+    const handle = writeBytes(state.studio.handle || "");
+    const repo = writeBytes(state.studio.repo || "");
+    e.drawcula_studio_credit(state.handle, title.ptr, title.len, subtitle.ptr, subtitle.len, handle.ptr, handle.len, repo.ptr, repo.len);
+  }
   for (const step of state.studio.steps) {
     const lang = writeBytes(step.lang);
     const title = writeBytes(step.title || "snippet");
@@ -328,6 +371,8 @@ function applyPreviewFrame(msg) {
   if (bar.value !== nextBar) bar.value = nextBar;
   const nextClock = `${formatTime(state.timeMs)} / ${formatTime(state.durationMs)}`;
   if (label.textContent !== nextClock) label.textContent = nextClock;
+  const total = document.getElementById("total-duration");
+  if (total && state.mode === "studio") total.textContent = formatTime(state.durationMs);
   if (preview.frameWait && (typeof msg.epoch !== "number" || msg.epoch >= preview.waitEpoch)) {
     const done = preview.frameWait;
     preview.frameWait = null;
@@ -481,6 +526,8 @@ function renderMain() {
   const label = state.mode === "studio" ? clock : exampleClock;
   bar.value = String(Math.round((state.timeMs / dur) * 1000));
   label.textContent = `${formatTime(state.timeMs)} / ${formatTime(state.durationMs)}`;
+  const total = document.getElementById("total-duration");
+  if (total && state.mode === "studio") total.textContent = formatTime(state.durationMs);
 }
 
 function tick(ts) {
@@ -625,6 +672,15 @@ function normalizeStudio(raw) {
     keyVolume: Number.isFinite(Number(raw.keyVolume)) ? Math.min(100, Math.max(0, Number(raw.keyVolume))) : 42,
     music: raw.music === true,
     musicVolume: Number.isFinite(Number(raw.musicVolume)) ? Math.min(100, Math.max(0, Number(raw.musicVolume))) : 22,
+    intro: raw.intro === true,
+    outro: raw.outro === true,
+    lower: raw.lower === true,
+    cardStyle: raw.cardStyle === 1 || raw.cardStyle === 2 ? raw.cardStyle : 0,
+    speed: clampSpeed(raw.speed),
+    cardTitle: String(raw.cardTitle || "").slice(0, 64),
+    cardSubtitle: String(raw.cardSubtitle || "").slice(0, 80),
+    handle: String(raw.handle || "").slice(0, 32),
+    repo: String(raw.repo || "").slice(0, 80),
     steps: raw.steps.slice(0, 12).map((step) => ({
       lang: langs.has(step.lang) ? step.lang : "blood",
       title: String(step.title || "snippet").slice(0, 64),
@@ -1152,6 +1208,18 @@ function fillOptionFields() {
   document.getElementById("key-volume").value = String(state.studio.keyVolume);
   document.getElementById("music").checked = state.studio.music;
   document.getElementById("music-volume").value = String(state.studio.musicVolume);
+  document.getElementById("speed").value = String(state.studio.speed);
+  document.getElementById("speed-label").textContent = `${state.studio.speed}x`;
+  document.getElementById("intro-on").checked = state.studio.intro;
+  document.getElementById("outro-on").checked = state.studio.outro;
+  document.getElementById("lower-on").checked = state.studio.lower;
+  setPressed("#card-style-seg", "data-card-style", state.studio.cardStyle);
+  document.getElementById("card-title").value = state.studio.cardTitle;
+  document.getElementById("card-subtitle").value = state.studio.cardSubtitle;
+  document.getElementById("card-handle").value = state.studio.handle;
+  document.getElementById("card-repo").value = state.studio.repo;
+  const total = document.getElementById("total-duration");
+  if (total) total.textContent = formatTime(state.durationMs);
   const empty = state.studio.steps.length === 1 && !state.studio.steps[0].code.trim();
   document.getElementById("empty-hint").hidden = !empty;
   syncAudioControls();
@@ -1949,6 +2017,41 @@ document.getElementById("step-sec").addEventListener("change", (ev) => {
   ev.target.value = String(state.studio.stepSec);
   studioChanged(false);
 });
+document.getElementById("speed").addEventListener("input", (ev) => {
+  state.studio.speed = clampSpeed(ev.target.value);
+  document.getElementById("speed-label").textContent = `${state.studio.speed}x`;
+  studioChanged(false);
+});
+for (const btn of document.querySelectorAll("#fit-seg [data-fit]")) {
+  btn.addEventListener("click", () => fitDuration(Number(btn.dataset.fit)));
+}
+document.getElementById("intro-on").addEventListener("change", (ev) => {
+  state.studio.intro = ev.target.checked;
+  studioChanged(false);
+});
+document.getElementById("outro-on").addEventListener("change", (ev) => {
+  state.studio.outro = ev.target.checked;
+  studioChanged(false);
+});
+document.getElementById("lower-on").addEventListener("change", (ev) => {
+  state.studio.lower = ev.target.checked;
+  studioChanged(false);
+});
+for (const btn of document.querySelectorAll("#card-style-seg [data-card-style]")) {
+  btn.addEventListener("click", () => {
+    state.studio.cardStyle = Number(btn.dataset.cardStyle) || 0;
+    fillOptions();
+    studioChanged(false);
+  });
+}
+for (const id of ["card-title", "card-subtitle", "card-handle", "card-repo"]) {
+  document.getElementById(id).addEventListener("input", (ev) => {
+    const key = { "card-title": "cardTitle", "card-subtitle": "cardSubtitle", "card-handle": "handle", "card-repo": "repo" }[id];
+    const max = { cardTitle: 64, cardSubtitle: 80, handle: 32, repo: 80 }[key];
+    state.studio[key] = String(ev.target.value || "").slice(0, max);
+    studioChanged(false);
+  });
+}
 document.getElementById("type-first").addEventListener("change", (ev) => {
   state.studio.typeFirst = ev.target.checked;
   studioChanged(false);
@@ -2296,15 +2399,37 @@ function scrubBy(dir) {
   else render();
 }
 
+function fitDuration(targetSec) {
+  const target = targetSec === 30 || targetSec === 60 ? targetSec : 15;
+  const cards = (state.studio.intro ? 2.5 : 0) + (state.studio.outro ? 2.5 : 0);
+  const steps = Math.max(1, state.studio.steps.length);
+  let speed = clampSpeed(state.studio.speed);
+  let step = (target * speed - cards) / steps;
+  if (step > 12) {
+    speed = clampSpeed((cards + steps * 12) / target);
+    step = (target * speed - cards) / steps;
+  } else if (step < 1.5) {
+    speed = clampSpeed((cards + steps * 1.5) / target);
+    step = (target * speed - cards) / steps;
+  }
+  state.studio.stepSec = Math.min(12, Math.max(1.5, Math.round(step * 10) / 10));
+  state.studio.speed = speed;
+  fillOptions();
+  studioChanged(false);
+}
+
 function stepBy(dir) {
   if (state.exporting || !state.durationMs) return;
   state.playing = false;
   playLabel();
   if (state.mode === "studio") {
-    const stepMs = Math.max(1, Math.round(Number(state.studio.stepSec) * 1000));
-    const index = Math.min(state.studio.steps.length - 1, Math.floor(state.timeMs / stepMs));
+    const speed = clampSpeed(state.studio.speed);
+    const introMs = state.studio.intro ? 2500 / speed : 0;
+    const stepMs = Math.max(1, Math.round(Number(state.studio.stepSec) * 1000) / speed);
+    const codeMs = Math.max(0, state.timeMs - introMs);
+    const index = Math.min(state.studio.steps.length - 1, Math.floor(codeMs / stepMs));
     const next = Math.min(state.studio.steps.length - 1, Math.max(0, index + dir));
-    state.timeMs = next * stepMs;
+    state.timeMs = introMs + next * stepMs;
   } else {
     state.timeMs = dir > 0 ? state.durationMs : 0;
   }
