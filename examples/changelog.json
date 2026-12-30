@@ -1,0 +1,35 @@
+{
+  "theme": "crypt",
+  "aspect": "16:9",
+  "stepSec": 3,
+  "typeFirst": true,
+  "glow": false,
+  "drip": false,
+  "embers": false,
+  "keySounds": false,
+  "music": false,
+  "steps": [
+    {
+      "lang": "rust",
+      "title": "notes.rs",
+      "caption": "Added: export a share link",
+      "code": "fn share_link(state: &Studio) -> String {\n    encode(state)\n}\n"
+    },
+    {
+      "lang": "rust",
+      "title": "notes.rs",
+      "caption": "Fixed: last index uses length minus one",
+      "diff": true,
+      "code": "fn last(items: &[i32]) -> i32 {\n    items[items.len() - 1]\n}\n",
+      "callLine": 2,
+      "callToken": "- 1",
+      "callText": "Off-by-one fix"
+    },
+    {
+      "lang": "rust",
+      "title": "notes.rs",
+      "caption": "Changed: default theme stays Vampire",
+      "code": "fn theme_id(name: &str) -> u32 {\n    match name {\n        \"crypt\" => 1,\n        \"parchment\" => 2,\n        _ => 0,\n    }\n}\n"
+    }
+  ]
+}

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.13.0
+
+- After an export, Studio shows a share panel. X, LinkedIn, Bluesky, and Reddit open a compose page with a short caption and the share link. You post it yourself.
+- Copy caption copies a short line with the language, what the snippet shows, and the share link. #buildinpublic stays off until you turn it on.
+- On a phone that supports it, Share file opens the system share sheet with the exported file.
+- Templates gallery: Before / After refactor, Explain an algorithm in 3 steps, Release notes / changelog, Bug hunt, Rust to Blood, and Tip of the day.
+- Each template has a static page with its own title and description. The share preview card stays the existing Drawcula image.
+- Share links without a template stay the same. The share panel stays hidden until an export finishes.
+
 ## 0.12.0
 
 - Optional title card, outro card, and author handle. They stay off until you turn them on.

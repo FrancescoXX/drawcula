@@ -1,0 +1,28 @@
+{
+  "theme": "vampire",
+  "aspect": "16:9",
+  "stepSec": 3.5,
+  "typeFirst": true,
+  "glow": true,
+  "drip": true,
+  "embers": true,
+  "keySounds": false,
+  "music": false,
+  "steps": [
+    {
+      "lang": "rust",
+      "title": "longer.rs",
+      "caption": "Rust: pick the longer string",
+      "code": "fn longer<'a>(x: &'a str, y: &'a str) -> &'a str {\n    if x.len() >= y.len() { x } else { y }\n}\n",
+      "callLine": 2,
+      "callToken": "len",
+      "callText": "Compare the lengths"
+    },
+    {
+      "lang": "blood",
+      "title": "longer.blood",
+      "caption": "Blood: the same idea, shorter types",
+      "code": "fn longer(x: str, y: str) -> view str {\n    if x.len() >= y.len() { x } else { y }\n}\n"
+    }
+  ]
+}

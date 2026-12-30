@@ -1,0 +1,27 @@
+{
+  "theme": "github-dark",
+  "aspect": "16:9",
+  "stepSec": 3,
+  "typeFirst": false,
+  "glow": false,
+  "drip": false,
+  "embers": false,
+  "bg": "solid",
+  "keySounds": false,
+  "music": false,
+  "steps": [
+    {
+      "lang": "python",
+      "title": "total.py",
+      "caption": "Before: a manual running total",
+      "code": "def total(items):\n    n = 0\n    for item in items:\n        n = n + item\n    return n\n"
+    },
+    {
+      "lang": "python",
+      "title": "total.py",
+      "caption": "After: the same result with sum",
+      "diff": true,
+      "code": "def total(items):\n    return sum(items)\n"
+    }
+  ]
+}

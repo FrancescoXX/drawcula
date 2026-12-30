@@ -35,6 +35,8 @@ Captions: type a caption on the step. It sits above the code card.
 
 Creator kit: turn on a title card, an outro card, or the author handle. Speed runs from 0.5x to 2x. Fit length aims the video at 15, 30, or 60 seconds. These stay off until you turn them on, and they travel with the share link.
 
+Templates: open the Examples tab and click a creator format. Before / After refactor, Explain an algorithm in 3 steps, Release notes / changelog, Bug hunt, Rust to Blood, and Tip of the day each load in one click. Tip of the day uses a 9:16 frame and a title card.
+
 Audio: keystroke sounds are on by default for the export. Studio preview starts muted. Press **Sound off** to hear the preview. The ambient bed is optional. MP4 exports carry the soundtrack. GIF exports stay silent.
 
 Copy this project, then use **Import JSON** in Studio:
@@ -66,6 +68,17 @@ This link opens the GitHub dark hello:
 https://francescoxx.github.io/drawcula/#s=eyJ0aGVtZSI6ImdpdGh1Yi1kYXJrIiwiYXNwZWN0IjoiMTY6OSIsInN0ZXBTZWMiOjIuNSwidHlwZUZpcnN0Ijp0cnVlLCJnbG93IjpmYWxzZSwiZHJpcCI6ZmFsc2UsImVtYmVycyI6ZmFsc2UsImJnIjoic29saWQiLCJrZXlTb3VuZHMiOmZhbHNlLCJtdXNpYyI6ZmFsc2UsInN0ZXBzIjpbeyJsYW5nIjoicnVzdCIsInRpdGxlIjoibWFpbi5ycyIsImNvZGUiOiJmbiBtYWluKCkge1xuICAgIHByaW50bG4hKFwiaGVsbG9cIik7XG59XG4ifV19
 
 Older links keep working. A link that names Vampire, Crypt, or Parchment still opens those themes.
+
+After an export, the share panel opens a compose page on X, LinkedIn, Bluesky, or Reddit with a short caption and the share link. You post it yourself. **Copy caption** copies the same text. On a phone that supports it, **Share file** opens the system share sheet with the exported file.
+
+Each template also has a static page, so a shared template link can show its own title and description:
+
+- https://francescoxx.github.io/drawcula/templates/before-after.html
+- https://francescoxx.github.io/drawcula/templates/algorithm.html
+- https://francescoxx.github.io/drawcula/templates/changelog.html
+- https://francescoxx.github.io/drawcula/templates/bug-hunt.html
+- https://francescoxx.github.io/drawcula/templates/rust-to-blood.html
+- https://francescoxx.github.io/drawcula/templates/tip.html
 
 ## Embed
 
@@ -151,6 +164,12 @@ Each project JSON is one feature, and the CLI and the embed player can both read
 | [examples/audio.json](examples/audio.json) | Keystroke sounds on the MP4 |
 | [examples/languages.json](examples/languages.json) | Blood, TypeScript, Kotlin, and SQL |
 | [examples/hello.json](examples/hello.json) | The embed sample |
+| [examples/before-after.json](examples/before-after.json) | Before / After refactor |
+| [examples/algorithm.json](examples/algorithm.json) | Explain an algorithm in 3 steps |
+| [examples/changelog.json](examples/changelog.json) | Release notes / changelog |
+| [examples/bug-hunt.json](examples/bug-hunt.json) | Bug hunt with a diff and callouts |
+| [examples/rust-to-blood.json](examples/rust-to-blood.json) | Rust to Blood |
+| [examples/tip.json](examples/tip.json) | Tip of the day, 9:16 with a title card |
 
 The Examples tab also has short Blood scenes. One click plays the scene. View source shows the file that paints it.
 

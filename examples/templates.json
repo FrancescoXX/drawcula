@@ -1,0 +1,8 @@
+[
+  { "id": "before-after", "file": "examples/before-after.json", "page": "templates/before-after.html", "label": "Before / After refactor", "blurb": "A manual loop, then the same work as a diff." },
+  { "id": "algorithm", "file": "examples/algorithm.json", "page": "templates/algorithm.html", "label": "Explain an algorithm in 3 steps", "blurb": "Binary search, one idea per step." },
+  { "id": "changelog", "file": "examples/changelog.json", "page": "templates/changelog.html", "label": "Release notes / changelog", "blurb": "Added, fixed, and changed, one card at a time." },
+  { "id": "bug-hunt", "file": "examples/bug-hunt.json", "page": "templates/bug-hunt.html", "label": "Bug hunt", "blurb": "A bad index, a callout, then the diff that fixes it." },
+  { "id": "rust-to-blood", "file": "examples/rust-to-blood.json", "page": "templates/rust-to-blood.html", "label": "Rust to Blood", "blurb": "The same longer function in Rust, then in Blood." },
+  { "id": "tip", "file": "examples/tip.json", "page": "templates/tip.html", "label": "Tip of the day", "blurb": "A 9:16 tip with a title card." }
+]
