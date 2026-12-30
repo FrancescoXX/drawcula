@@ -6,7 +6,6 @@
 - Preview sound stays quiet when the browser cannot start an audio device. The animation still plays.
 - CI runs a Playwright smoke test in Chromium and Firefox: load, Play, theme, PNG snapshot, share link, and embed.
 - `docs/DEMO.md` is a five-minute live demo script.
-- Pages builds the site in one job and deploys it in the next, and the workflow can be started by hand.
 - Existing share links keep working.
 
 ## 0.10.0
