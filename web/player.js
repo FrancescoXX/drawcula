@@ -138,6 +138,7 @@ const SCENES = [
   { title: "Token morph", file: "examples/04-morph.blood", name: "morph", group: "basics", duration: 5500 },
   { title: "Camera spotlight", file: "examples/05-camera.blood", name: "camera", group: "basics", duration: 5500 },
   { title: "Groups and arrows", file: "examples/06-groups.blood", name: "groups", group: "basics", duration: 4500 },
+  { title: "Pulse opacity", file: "examples/09-pulse.blood", name: "pulse", group: "basics", duration: 4500 },
   { title: "Blood to WASM", file: "examples/07-wasm.blood", name: "wasm", group: "showcase", duration: 5500 },
   { title: "Title card", file: "examples/08-title.blood", name: "title", group: "showcase", duration: 4000 },
 ];

@@ -1,6 +1,6 @@
 namespace drawcula
 
-pub const SCENE_COUNT: u32 = 8
+pub const SCENE_COUNT: u32 = 9
 
 pub fn scene_name(scene: u32) -> str {
     match scene {
@@ -10,8 +10,9 @@ pub fn scene_name(scene: u32) -> str {
         3 => "morph"
         4 => "camera"
         5 => "groups"
-        6 => "wasm"
-        7 => "title"
+        6 => "pulse"
+        7 => "wasm"
+        8 => "title"
         _ => ""
     }
 }
@@ -24,15 +25,16 @@ pub fn scene_title(scene: u32) -> str {
         3 => "Token morph"
         4 => "Camera spotlight"
         5 => "Groups and arrows"
-        6 => "Blood to WASM"
-        7 => "Title card"
+        6 => "Pulse opacity"
+        7 => "Blood to WASM"
+        8 => "Title card"
         _ => ""
     }
 }
 
 /// 0 = Basics, 1 = Showcase.
 pub fn scene_group(scene: u32) -> u32 {
-    if scene >= 6 { 1 } else { 0 }
+    if scene >= 7 { 1 } else { 0 }
 }
 
 pub fn scene_file(scene: u32) -> str {
@@ -43,8 +45,9 @@ pub fn scene_file(scene: u32) -> str {
         3 => "examples/04-morph.blood"
         4 => "examples/05-camera.blood"
         5 => "examples/06-groups.blood"
-        6 => "examples/07-wasm.blood"
-        7 => "examples/08-title.blood"
+        6 => "examples/09-pulse.blood"
+        7 => "examples/07-wasm.blood"
+        8 => "examples/08-title.blood"
         _ => ""
     }
 }
@@ -57,8 +60,9 @@ pub fn scene_duration_ms(scene: u32) -> u32 {
         3 => 5500
         4 => 5500
         5 => 4500
-        6 => 5500
-        7 => 4000
+        6 => 4500
+        7 => 5500
+        8 => 4000
         _ => 0
     }
 }
@@ -71,8 +75,9 @@ pub fn paint_scene(engine: Engine, mut px: [u8], time_ms: u32, scene: u32) {
         3 => paint_token_morph(engine, mut px, t)
         4 => paint_camera(engine, mut px, t)
         5 => paint_groups(engine, mut px, t)
-        6 => paint_wasm(engine, mut px, t)
-        7 => paint_title(engine, mut px, t)
+        6 => paint_pulse(engine, mut px, t)
+        7 => paint_wasm(engine, mut px, t)
+        8 => paint_title(engine, mut px, t)
         _ => paint_hello(engine, mut px, t)
     }
 }
