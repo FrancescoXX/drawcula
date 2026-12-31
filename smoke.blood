@@ -24,11 +24,13 @@ test "fade in ends" {
     assert fade_in(1.0, 0.0, 1.0) == 1.0
 }
 
-test "eight scenes" {
-    assert SCENE_COUNT == 8
+test "nine scenes" {
+    assert SCENE_COUNT == 9
     assert scene_duration_ms(3) == 5500
     assert scene_group(0) == 0
+    assert scene_group(6) == 0
     assert scene_group(7) == 1
+    assert scene_name(6) == "pulse"
 }
 
 test "vampire logo loads" {

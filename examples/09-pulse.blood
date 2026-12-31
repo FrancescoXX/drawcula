@@ -1,0 +1,28 @@
+namespace drawcula
+
+// Pulse opacity.
+// `pulse` fades a value in, holds it at 1, then fades it out. Stagger starts to cascade attention.
+
+pub fn paint_pulse(engine: Engine, mut px: [u8], t: f32) {
+    paint_night(mut px)
+    draw_text_center(engine.fonts, mut px, .Display, "Pulse", 640.0, 88.0, 46.0, with_alpha(CREAM, fade_in(t, 0.05, 0.35)))
+    draw_text_center(engine.fonts, mut px, .Sans, "fade in, hold, then fade out", 640.0, 128.0, 22.0, with_alpha(MUTED, fade_in(t, 0.2, 0.35)))
+
+    pulse_card(engine, mut px, t, 0.35, 170.0, "fade", BLOOD)
+    pulse_card(engine, mut px, t, 1.05, 510.0, "hold", LILAC)
+    pulse_card(engine, mut px, t, 1.75, 850.0, "out", MINT)
+
+    let note: f32 = fade_in(t, 2.4, 0.35)
+    draw_text_center(engine.fonts, mut px, .Sans, "pulse(t, start, fade, hold)", 640.0, 560.0, 24.0, with_alpha(FANG, note))
+    draw_text_center(engine.fonts, mut px, .Sans, "each card uses the same helper with a later start", 640.0, 600.0, 20.0, with_alpha(MUTED, note))
+}
+
+priv fn pulse_card(engine: Engine, mut px: [u8], t: f32, start: f32, x: f32, label: str, accent: Color) {
+    let o: f32 = pulse(t, start, 0.35, 1.1)
+    if o <= 0.01 { return }
+    let y: f32 = lerp(290.0, 250.0, o)
+    fill_round_rect(mut px, x, y, 260.0, 160.0, 18.0, with_alpha(PANEL, o))
+    stroke_round_rect(mut px, x, y, 260.0, 160.0, 18.0, 2.0, with_alpha(accent, o))
+    fill_circle(mut px, x + 130.0, y + 58.0, 22.0, with_alpha(accent, 0.9 * o))
+    draw_text_center(engine.fonts, mut px, .Sans, label, x + 130.0, y + 118.0, 26.0, with_alpha(CREAM, o))
+}
